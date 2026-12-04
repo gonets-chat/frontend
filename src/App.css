@@ -1,112 +1,195 @@
 .app-shell {
-  min-height: 100vh;
-  display: flex;
-  flex-direction: column;
+  --app-inset: clamp(0.75rem, 2.3vw, 2rem);
+  --app-bottom-inset: calc(var(--app-inset) + env(safe-area-inset-bottom, 0px));
+  --app-sidebar-width: 12rem;
+  --app-chat-list-width: 31.25rem;
+  --app-list-width: var(--app-chat-list-width);
+  --app-panel-width: 16rem;
+  --app-panel-gap: 1rem;
+  /* The middle column every page shares: the home feed, chats, friends, communities. */
+  --app-feed-width: calc(var(--app-list-width) + 10rem);
+  --app-content-width: calc(var(--app-feed-width) + var(--app-panel-gap) + var(--app-panel-width));
+  --app-panel-inset: 0.375rem;
+
+  position: relative;
+  isolation: isolate;
+  display: grid;
+  height: 100dvh;
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: minmax(0, 1fr) auto;
+  grid-template-areas: 'main' 'navigation';
+  align-items: start;
+  gap: var(--app-inset);
+  padding: var(--app-inset);
+  padding-block-end: var(--app-bottom-inset);
+  background: var(--background);
 }
 
-.app-header {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  padding: 20px clamp(20px, 6vw, 72px);
-  border-bottom: 1px solid var(--border);
-  background: rgba(255, 255, 255, 0.86);
-  backdrop-filter: blur(16px);
+/* The wallpaper is its own layer behind the app, so the settings can fade it. */
+.app-shell::before {
+  position: absolute;
+  z-index: -2;
+  inset: 0;
+  background: var(--gonets-wallpaper);
+  opacity: var(--wallpaper-opacity, 1);
+  pointer-events: none;
+  content: '';
 }
 
-.brand {
-  color: var(--text-strong);
-  font-size: 22px;
-  font-weight: 750;
-  letter-spacing: -0.04em;
-  text-decoration: none;
+.app-navigation {
+  grid-area: navigation;
+  position: relative;
+  z-index: 1;
+  width: min(100%, var(--app-sidebar-width));
 }
 
-.app-header nav {
-  display: flex;
-  gap: 8px;
+.app-main {
+  grid-area: main;
+  width: 100%;
+  min-width: 0;
+  height: 100%;
+  min-height: 0;
+  overflow: auto;
 }
 
-.app-header nav a {
-  padding: 8px 12px;
-  border-radius: 10px;
-  color: var(--text-muted);
-  text-decoration: none;
+.app-main:not(:has(> .messenger)),
+.app-main:has(.conversation) {
+  align-self: stretch;
+  height: auto;
+  margin-block: calc(-1 * var(--app-inset)) calc(-1 * var(--app-bottom-inset));
 }
 
-.app-header nav a.active {
-  color: var(--accent);
-  background: var(--accent-soft);
+.app-main:not(:has(> .messenger)) {
+  --app-scroll-top: var(--app-inset);
+  --app-scroll-bottom: var(--app-bottom-inset);
+  padding-block: var(--app-scroll-top) var(--app-scroll-bottom);
+  scroll-padding-block: var(--app-scroll-top) var(--app-scroll-bottom);
 }
 
-main {
-  width: min(960px, calc(100% - 40px));
-  margin: 0 auto;
-  padding: 72px 0;
+.app-main:has(.conversation) {
+  isolation: isolate;
+  overflow: hidden;
 }
 
-.eyebrow {
-  margin: 0 0 12px;
-  color: var(--accent);
-  font-size: 13px;
-  font-weight: 700;
-  letter-spacing: 0.12em;
-  text-transform: uppercase;
+.app-main:has(> .home) {
+  scrollbar-width: thin;
+  scrollbar-color: var(--text-muted) transparent;
 }
 
-.lead {
-  max-width: 680px;
-  margin: 16px 0 0;
-  color: var(--text-muted);
-  font-size: 18px;
+.app-main:has(.chat-list--chats) {
+  align-self: stretch;
+  width: auto;
+  height: auto;
+  margin-block-start: calc(-1 * var(--app-inset));
+  margin-inline-end: calc(-1 * var(--app-inset));
 }
 
-.learning-card,
-.module-card {
-  margin-top: 36px;
-  padding: clamp(24px, 5vw, 42px);
-  border: 1px solid var(--border);
-  border-radius: 24px;
-  background: var(--surface);
-  box-shadow: 0 20px 55px rgba(50, 42, 80, 0.08);
+.app-account {
+  position: relative;
+  z-index: 2;
+  grid-area: account;
+  width: min(100%, var(--app-sidebar-width));
+  min-width: 0;
 }
 
-.learning-card h2,
-.module-card h2 {
-  margin: 0 0 10px;
+/* Glisse's Button draws the account button; these rules only size its avatar and name. */
+.app-account__trigger {
+  width: 100%;
+  justify-content: flex-start;
+  font-weight: 600;
 }
 
-.learning-card p,
-.module-card p,
-.module-card li {
-  color: var(--text-muted);
+.app-account__avatar {
+  --chat-avatar-size: 2rem;
+  font-size: 0.9375rem;
 }
 
-.learning-card button {
-  margin-top: 24px;
-  padding: 11px 16px;
-  border: 0;
-  border-radius: 12px;
-  color: white;
-  background: var(--accent);
-  font: inherit;
-  font-weight: 650;
-  cursor: pointer;
+.app-account__name {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
-.module-card ul {
-  margin: 18px 0 0;
-  padding-left: 20px;
-}
-
-@media (max-width: 600px) {
-  .app-header {
-    align-items: flex-start;
-    flex-direction: column;
-    gap: 14px;
+@media (width < 42rem) {
+  .app-shell {
+    --app-mobile-tab-height: 3.75rem;
+    --app-mobile-account-height: 2.875rem;
+    --app-mobile-gap: clamp(0.625rem, 2.2vw, 0.875rem);
+    --app-mobile-footer-inset: calc(var(--app-bottom-inset) + var(--app-mobile-tab-height) + var(--app-mobile-gap));
+    row-gap: var(--app-mobile-gap);
   }
 
-  main {
-    padding: 48px 0;
+  .app-shell[data-account-page='true'] {
+    grid-template-rows: auto minmax(0, 1fr) auto;
+    grid-template-areas: 'account' 'main' 'navigation';
+  }
+
+  .app-navigation {
+    justify-self: center;
+    width: min(100%, 29rem);
+  }
+
+  .app-main:not(:has(> .messenger)),
+  .app-main:has(.conversation) {
+    grid-row: 1 / -1;
+  }
+
+  .app-main:not(:has(> .messenger)) {
+    --app-scroll-bottom: var(--app-mobile-footer-inset);
+    /* No fading mask: it would hide the wallpaper from every glass panel on the page.
+       The glass tab bar blurs what scrolls under it. */
+  }
+
+  .app-shell[data-account-page='true'] .app-main:not(:has(> .messenger)) {
+    --app-scroll-top: calc(var(--app-inset) + var(--app-mobile-account-height) + var(--app-mobile-gap));
+  }
+
+  .app-main:has(.conversation) {
+    width: auto;
+    margin-inline: calc(-1 * var(--app-inset));
+  }
+
+  .app-account {
+    display: none;
+    justify-self: end;
+    width: min(100%, 10.25rem);
+  }
+
+  .app-shell[data-account-page='true'] .app-account {
+    display: block;
+  }
+
+  .app-account__trigger {
+    min-height: var(--app-mobile-account-height);
+  }
+}
+
+@media (min-width: 42rem) {
+  .app-shell {
+    --app-column-gap: 1rem;
+    --app-workspace-start: max(
+      var(--app-inset),
+      (100dvw - var(--app-chat-list-width)) / 2 - var(--app-sidebar-width) - var(--app-column-gap)
+    );
+    --app-main-start: calc(var(--app-workspace-start) + var(--app-sidebar-width) + var(--app-column-gap));
+    --chat-list-offset: clamp(var(--app-inset), 100dvw - var(--app-main-start) - 22.75rem, var(--app-main-start));
+    --app-list-width: min(var(--app-chat-list-width), 100dvw - var(--app-main-start) - var(--chat-list-offset));
+    --app-panel-inset: 0px;
+    --app-content-margin: 0;
+    grid-template-columns: var(--app-sidebar-width) minmax(0, 1fr);
+    grid-template-rows: minmax(0, 1fr) auto;
+    grid-template-areas: 'navigation main' 'account main';
+    column-gap: var(--app-column-gap);
+    padding-inline-start: var(--app-workspace-start);
+  }
+
+  .app-shell:has(.conversation) {
+    padding-inline-end: 0;
+  }
+
+  .app-main:has(.chat-list--chats) {
+    --chat-list-min-gutter: 0px;
+    margin-block-end: calc(-1 * var(--app-inset));
   }
 }

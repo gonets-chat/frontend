@@ -1,0 +1,156 @@
+.auth-crowd {
+  position: absolute;
+  z-index: -1;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+  user-select: none;
+}
+
+.auth-crowd__walker {
+  --walker-height: clamp(8rem, 17vw, 16rem);
+  --walker-bottom: 1rem;
+  --walker-width: calc(var(--walker-height) * 340 / 512);
+  --walk-duration: 51s;
+  --stride-duration: 0.86s;
+  --direction: 1;
+  position: absolute;
+  inset-block-end: var(--walker-bottom);
+  inset-inline-start: 0;
+  width: var(--walker-width);
+  height: var(--walker-height);
+  opacity: var(--walker-opacity, 0.84);
+  transform: translateX(var(--rest-position));
+  animation: auth-crowd-pass var(--walk-duration) linear var(--phase) infinite;
+}
+
+.auth-crowd__walker:nth-child(n + 4) {
+  --walker-height: clamp(6.5rem, 13vw, 12rem);
+  --walker-bottom: clamp(4.5rem, 9vw, 8rem);
+  --walker-opacity: 0.4;
+  --walk-duration: 65s;
+  --direction: -1;
+  animation-direction: reverse;
+  z-index: -1;
+}
+
+.auth-crowd__walker[data-person='tote'] {
+  --person-art: url('/auth-pedestrians/tote.webp');
+  --rest-position: 3vw;
+  --phase: -4.5s;
+}
+
+.auth-crowd__walker[data-person='backpack'] {
+  --person-art: url('/auth-pedestrians/backpack.webp');
+  --rest-position: 72vw;
+  --phase: -26s;
+}
+
+.auth-crowd__walker[data-person='scarf'] {
+  --person-art: url('/auth-pedestrians/scarf.webp');
+  --rest-position: 86vw;
+  --phase: -43s;
+}
+
+.auth-crowd__walker[data-person='coat'] {
+  --person-art: url('/auth-pedestrians/coat.webp');
+  --rest-position: 15vw;
+  --phase: -13s;
+}
+
+.auth-crowd__walker[data-person='stripes'] {
+  --person-art: url('/auth-pedestrians/stripes.webp');
+  --rest-position: 64vw;
+  --phase: -33s;
+}
+
+.auth-crowd__walker[data-person='satchel'] {
+  --person-art: url('/auth-pedestrians/satchel.webp');
+  --rest-position: 78vw;
+  --phase: -57s;
+}
+
+.auth-crowd__figure {
+  position: absolute;
+  inset: 0;
+  background: var(--person-art) 0 0 / 700% 100% no-repeat;
+  transform: scaleX(var(--direction));
+  animation:
+    auth-crowd-bob var(--stride-duration) ease-in-out infinite,
+    auth-crowd-step var(--stride-duration) steps(6) infinite;
+}
+
+.auth-crowd[data-paused] :is(.auth-crowd__walker, .auth-crowd__figure) {
+  animation-play-state: paused;
+}
+
+.auth-crowd__control {
+  position: absolute;
+  z-index: 1;
+  inset-inline-end: 0.75rem;
+  inset-block-end: max(0.625rem, env(safe-area-inset-bottom, 0px));
+  display: grid;
+  width: 2.25rem;
+  height: 2.25rem;
+  place-items: center;
+  padding: 0;
+  border: 1px solid var(--line);
+  border-radius: 50%;
+  background: var(--auth-card);
+  color: var(--text-muted);
+  cursor: pointer;
+}
+
+.auth-crowd__control:hover {
+  color: var(--text-strong);
+}
+
+.auth-crowd__control:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+@keyframes auth-crowd-pass {
+  from { transform: translateX(calc(-1 * var(--walker-width))); }
+  to { transform: translateX(100vw); }
+}
+
+@keyframes auth-crowd-bob {
+  0%, 50%, 100% { transform: translateY(0) scaleX(var(--direction)); }
+  25%, 75% { transform: translateY(-1.3%) scaleX(var(--direction)); }
+}
+
+@keyframes auth-crowd-step {
+  to { background-position-x: 100%; }
+}
+
+@media (max-width: 48rem) {
+  .auth-crowd__walker {
+    --walker-height: clamp(5rem, 17vw, 8rem);
+    --walker-bottom: 0.2rem;
+    --walk-duration: 24s;
+    --phase: -2.5s;
+  }
+
+  .auth-crowd__walker[data-person='backpack'] {
+    --phase: -10s;
+  }
+
+  .auth-crowd__walker[data-person='scarf'] {
+    --phase: -18s;
+  }
+
+  .auth-crowd__walker:nth-child(n + 4) {
+    display: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .auth-crowd :is(.auth-crowd__walker, .auth-crowd__figure) {
+    animation: none;
+  }
+
+  .auth-crowd__control {
+    display: none;
+  }
+}

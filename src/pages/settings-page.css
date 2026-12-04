@@ -1,0 +1,396 @@
+.settings {
+  display: grid;
+  gap: 1rem;
+  width: min(100% - 2 * var(--app-panel-inset), var(--app-feed-width));
+  margin-inline: var(--app-content-margin, auto);
+}
+
+/* Glisse's Glass draws the cards; their shape comes from this radius. */
+.settings__card {
+  display: grid;
+  gap: 0.25rem;
+  padding: clamp(0.875rem, 2vw, 1.25rem);
+  border-radius: 1.25rem;
+}
+
+.settings__account {
+  display: flex;
+  align-items: center;
+  gap: 0.875rem;
+}
+
+.settings__account h1 {
+  font-size: clamp(1.25rem, 2.6vw, 1.5rem);
+  line-height: 1.2;
+  letter-spacing: -0.02em;
+}
+
+.settings__avatar {
+  --chat-avatar-size: 4rem;
+  font-size: 1.5rem;
+}
+
+.settings__photo-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin-block: 0.5rem 0.25rem;
+}
+
+.settings__muted {
+  color: var(--text-muted);
+}
+
+.settings__heading {
+  margin: 0 0 0.5rem;
+  color: var(--text-muted);
+  font-size: 0.8125rem;
+  font-weight: 650;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.settings__themes {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(7rem, 1fr));
+  gap: 0.625rem;
+}
+
+.settings__theme {
+  display: grid;
+  justify-items: center;
+  gap: 0.5rem;
+  padding: 0.875rem 0.5rem;
+  border: 1px solid var(--line);
+  border-radius: 1rem;
+  color: var(--text-strong);
+  font-weight: 600;
+  cursor: pointer;
+  transition: border-color 140ms ease, background-color 140ms ease;
+}
+
+.settings__theme:hover {
+  background: color-mix(in srgb, var(--accent) 6%, transparent);
+}
+
+.settings__theme:has(:checked) {
+  border-color: var(--accent);
+  background: color-mix(in srgb, var(--accent) 12%, transparent);
+}
+
+.settings__theme:has(:focus-visible) {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.settings__theme-preview {
+  display: grid;
+  width: 3rem;
+  height: 2.25rem;
+  place-items: center;
+  border: 1px solid var(--line);
+  border-radius: 0.625rem;
+}
+
+/* Each option shows the colours it switches to. */
+[data-theme-option='system'] .settings__theme-preview {
+  background: linear-gradient(135deg, #f6f8fa 50%, #10161d 50%);
+  color: #556576;
+}
+
+[data-theme-option='light'] .settings__theme-preview {
+  background: #f6f8fa;
+  color: #246ba8;
+}
+
+[data-theme-option='dark'] .settings__theme-preview {
+  background: #18222d;
+  color: #8ec9f5;
+}
+
+.settings__row {
+  display: flex;
+  width: 100%;
+  min-height: 2.875rem;
+  align-items: center;
+  gap: 0.75rem;
+  padding-inline: 0.625rem;
+  border: 0;
+  border-radius: 0.75rem;
+  background: transparent;
+  color: var(--text-strong);
+  font: inherit;
+  font-weight: 600;
+  text-align: start;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.settings__row:hover:enabled,
+a.settings__row:hover {
+  background: color-mix(in srgb, var(--accent) 10%, transparent);
+}
+
+.settings__row:disabled {
+  opacity: 0.7;
+  cursor: wait;
+}
+
+.settings__row:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.settings__row-end {
+  margin-inline-start: auto;
+  color: var(--text-muted);
+}
+
+.settings__row--danger {
+  color: light-dark(#c4312b, #ff8a80);
+}
+
+.settings__hint {
+  margin: -0.25rem 0 0.75rem;
+  font-size: 0.875rem;
+}
+
+.settings__accents {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+}
+
+.settings__accent {
+  cursor: pointer;
+}
+
+.settings__accent-swatch {
+  display: grid;
+  width: 2.5rem;
+  height: 2.5rem;
+  place-items: center;
+  border-radius: 50%;
+  color: #fff;
+  box-shadow: inset 0 0 0 1px rgb(0 0 0 / 12%);
+  transition: scale 140ms ease;
+}
+
+/* "As in the theme" shows the theme's own accent, split light and dark. */
+.settings__accent-swatch[data-accent-option='theme'] {
+  background: linear-gradient(135deg, #246ba8 50%, #8ec9f5 50%);
+}
+
+.settings__accent-swatch svg {
+  opacity: 0;
+}
+
+.settings__accent:has(:checked) .settings__accent-swatch {
+  box-shadow: 0 0 0 2px var(--field), 0 0 0 4px var(--text-strong);
+}
+
+.settings__accent:has(:checked) .settings__accent-swatch svg {
+  opacity: 1;
+}
+
+.settings__accent:hover .settings__accent-swatch {
+  scale: 1.08;
+}
+
+.settings__accent:has(:focus-visible) .settings__accent-swatch {
+  outline: 2px solid var(--accent);
+  outline-offset: 4px;
+}
+
+.settings__wallpapers {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(6.5rem, 1fr));
+  gap: 0.75rem;
+}
+
+.settings__wallpaper {
+  display: grid;
+  gap: 0.375rem;
+  color: var(--text-strong);
+  font-size: 0.875rem;
+  font-weight: 600;
+  text-align: center;
+  cursor: pointer;
+}
+
+.settings__wallpaper-preview {
+  aspect-ratio: 3 / 4;
+  border: 1px solid var(--line);
+  border-radius: 0.875rem;
+  background: var(--gonets-wallpaper);
+  transition: border-color 140ms ease;
+}
+
+.settings__wallpaper:has(:checked) .settings__wallpaper-preview {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 2px var(--accent);
+}
+
+.settings__wallpaper:has(:focus-visible) .settings__wallpaper-preview {
+  outline: 2px solid var(--accent);
+  outline-offset: 3px;
+}
+
+.settings__slider {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) 3ch;
+  align-items: center;
+  gap: 0.75rem;
+  margin-top: 0.875rem;
+  color: var(--text-strong);
+  font-weight: 600;
+}
+
+.settings__slider output {
+  color: var(--text-muted);
+  font-variant-numeric: tabular-nums;
+  text-align: end;
+}
+
+.settings__row--switch {
+  justify-content: space-between;
+  cursor: default;
+}
+
+.settings__hint-inline {
+  display: block;
+  margin-top: 0.125rem;
+  font-size: 0.8125rem;
+  font-weight: 400;
+}
+
+.settings__form {
+  display: grid;
+  gap: 0.75rem;
+}
+
+.settings__form .lg-input {
+  max-width: none;
+}
+
+.settings__row-fields {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(11rem, 1fr));
+  gap: 0.75rem;
+}
+
+.settings__field {
+  display: grid;
+  gap: 0.25rem;
+}
+
+.settings__field > span:first-child {
+  color: var(--text-muted);
+  font-size: 0.8125rem;
+  font-weight: 600;
+}
+
+.settings__textarea {
+  border-radius: 1rem;
+}
+
+.settings__textarea textarea {
+  display: block;
+  width: 100%;
+  min-height: 4.5rem;
+  padding: 0.625rem 0.875rem;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  resize: vertical;
+}
+
+.settings__textarea textarea:focus-visible {
+  outline: none;
+}
+
+.settings__textarea:has(textarea:focus-visible) {
+  outline: 2px solid color-mix(in srgb, var(--accent) 60%, transparent);
+  outline-offset: 2px;
+}
+
+.settings__counter {
+  color: var(--text-muted);
+  font-size: 0.75rem;
+}
+
+.settings__actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.75rem;
+}
+
+.settings__status {
+  font-size: 0.875rem;
+}
+
+.settings__status[data-kind='ok'] {
+  color: light-dark(#1d7a46, #7ddca2);
+}
+
+.settings__status[data-kind='error'] {
+  color: light-dark(#a82426, #ffaaa7);
+}
+
+/* The menu: one row for each page of settings. */
+.settings__menu {
+  gap: 0.125rem;
+}
+
+.settings__menu-row {
+  min-height: 3.5rem;
+  padding-block: 0.375rem;
+}
+
+.settings__menu-row .settings__hint-inline {
+  margin-top: 0;
+}
+
+.settings__menu-icon {
+  display: grid;
+  width: 2.25rem;
+  aspect-ratio: 1;
+  flex: none;
+  place-items: center;
+  border-radius: 0.625rem;
+  background: color-mix(in srgb, var(--accent) 16%, transparent);
+  color: var(--accent);
+}
+
+/* The top of a page of settings: back to the menu, then its name. */
+.settings__subhead {
+  grid-auto-flow: column;
+  grid-template-columns: auto 1fr;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.settings__subhead h1 {
+  font-size: clamp(1.125rem, 2.4vw, 1.375rem);
+  letter-spacing: -0.02em;
+}
+
+.settings__back {
+  display: grid;
+  width: 2.25rem;
+  aspect-ratio: 1;
+  place-items: center;
+  border-radius: 50%;
+  color: var(--text-strong);
+}
+
+.settings__back:hover {
+  background: color-mix(in srgb, var(--accent) 12%, transparent);
+}
+
+.settings__account-name {
+  font-size: 1.125rem;
+  font-weight: 650;
+}

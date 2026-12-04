@@ -1,0 +1,172 @@
+import type { LoaderFunctionArgs } from 'react-router'
+import { apiRequest, MessengerApiError, personName, withSession } from './messenger-api'
+import { getFriends } from './friends-api'
+import type { Person } from './messenger-api'
+import { getCommunityList, mergeCommunities } from './community-list'
+
+export type FeedPost = {
+  id: string
+  text: string
+  createdAt: string
+  author: string
+  avatar?: string | null
+  community?: string
+  communityName?: string
+  image?: string
+  imageAlt?: string
+  likes?: number
+  demo?: boolean
+  server?: boolean
+  liked?: boolean
+  saved?: boolean
+  commentsCount?: number
+}
+
+export type ServerReaction = { likes_count: number; liked: boolean }
+export type ServerPost = ServerReaction & {
+  id: string; content: string; author: Person; created_at: string; comments_count: number; saved: boolean
+  community?: { slug: string; name: string; avatar_url: string | null } | null
+}
+export type ServerFeed = { viewer: Person; items: ServerPost[]; next_before: string | null }
+
+export function loadHome(args: LoaderFunctionArgs) {
+  return withSession(args.request, async () => {
+    const [{ friends }, feed, live] = await Promise.all([
+      getFriends(args.request.signal),
+      getFeedPage(args.request.signal),
+      getCommunityList(args.request.signal).catch(() => []),
+    ])
+    const migration = await importLegacyBookmarks(feed.viewer.id, args.request.signal)
+    for (const post of feed.items) {
+      post.saved = migration.bookmarks.get(post.id) ?? post.saved
+    }
+    return { friends, feed, communities: mergeCommunities(live), migrationFailed: migration.failed }
+  })
+}
+
+export function getFeedPage(signal?: AbortSignal, before?: string, saved = false) {
+  const suffix = before ? '?' + new URLSearchParams({ before }) : ''
+  return apiRequest<ServerFeed>((saved ? '/feed/saved' : '/feed') + suffix, { signal })
+}
+
+export function publishPost(content: string) {
+  return apiRequest<ServerPost>('/posts', {
+    method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ content }),
+  })
+}
+
+export function setPostLike(id: string, liked: boolean) {
+  return apiRequest<ServerReaction>('/posts/' + encodeURIComponent(id) + '/like', { method: liked ? 'PUT' : 'DELETE' })
+}
+
+export function feedPost(post: ServerPost): FeedPost {
+  return {
+    id: post.id, text: post.content, author: post.community?.name ?? personName(post.author),
+    avatar: post.community ? post.community.avatar_url : post.author.avatar_url,
+    community: post.community?.slug, communityName: post.community?.name,
+    createdAt: post.created_at, likes: post.likes_count, liked: post.liked, server: true,
+    saved: post.saved, commentsCount: post.comments_count,
+  }
+}
+
+export type FeedComment = { id: string; author: string; text: string }
+export type PostActivity = { liked?: boolean; saved?: boolean; comments?: FeedComment[] }
+export type FeedState = { posts: FeedPost[]; activity: Record<string, PostActivity>; subscriptions?: string[] }
+
+export { communities } from './community-list'
+export type { Community } from './community-list'
+
+export const demoPosts: FeedPost[] = [
+  { id: 'demo-river', author: 'Анна Смирнова', text: 'В субботу встречаемся у набережной 🌿 Кто с нами?', createdAt: '2026-11-27T12:14:00+01:00', image: '/home-riverside.jpg', imageAlt: 'Набережная на закате', likes: 24, demo: true },
+  { id: 'demo-photo', community: 'photo', author: 'Фотопрогулки', text: 'Новый маршрут на эти выходные — городские мосты. Берите камеру, начнём прогулку у воды.', createdAt: '2026-11-26T18:20:00+01:00', likes: 56, demo: true },
+  { id: 'demo-books', community: 'books', author: 'Книжный клуб', text: 'Собираем список книг для следующей встречи. Делитесь тем, что хочется прочитать вместе.', createdAt: '2026-11-26T16:15:00+01:00', likes: 12, demo: true },
+  { id: 'demo-gonets', community: 'gonets', author: 'Гонец', text: 'Теперь на главной можно публиковать короткие заметки и видеть, кто из друзей в сети.', createdAt: '2026-11-26T10:00:00+01:00', likes: 8, demo: true },
+]
+
+export function readFeed(storageKey?: string): FeedState {
+  const empty = { posts: [], activity: {} }
+  if (!storageKey) return empty
+  try {
+    const saved: Partial<FeedState> | null = JSON.parse(localStorage.getItem(storageKey) ?? 'null')
+    return saved && Array.isArray(saved.posts) && saved.activity && typeof saved.activity === 'object'
+      ? { posts: saved.posts, activity: saved.activity, subscriptions: Array.isArray(saved.subscriptions) ? saved.subscriptions : undefined }
+      : empty
+  } catch {
+    return empty
+  }
+}
+
+
+export type ServerComment = { id: string; content: string; author: Person }
+type CommentCount = { comments_count: number }
+type CommentPage = CommentCount & { items: ServerComment[]; next_before: string | null }
+
+function postPath(id: string) {
+  return '/posts/' + encodeURIComponent(id)
+}
+
+export function setPostBookmark(id: string, saved: boolean, signal?: AbortSignal, legacyOwner?: string) {
+  const suffix = legacyOwner ? '?' + new URLSearchParams({ legacy_owner: legacyOwner }) : ''
+  return apiRequest<{ saved: boolean }>(postPath(id) + '/bookmark' + suffix, {
+    method: saved ? 'PUT' : 'DELETE', signal,
+  })
+}
+
+export function getComments(id: string, signal?: AbortSignal, before?: string) {
+  const suffix = before ? '?' + new URLSearchParams({ before }) : ''
+  return apiRequest<CommentPage>(postPath(id) + '/comments' + suffix, { signal })
+}
+
+export function publishComment(id: string, content: string, clientId: string) {
+  return apiRequest<CommentCount & { item: ServerComment }>(postPath(id) + '/comments', {
+    method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ content, client_id: clientId }),
+  })
+}
+
+export function removeComment(id: string, commentId: string) {
+  return apiRequest<CommentCount>(postPath(id) + '/comments/' + encodeURIComponent(commentId), { method: 'DELETE' })
+}
+
+export function updateFeedStorage(key: string, fallback: FeedState, update: (state: FeedState) => FeedState) {
+  let next = update(fallback)
+  try {
+    if (localStorage.getItem(key) !== null) next = update(readFeed(key))
+    localStorage.setItem(key, JSON.stringify(next))
+    return { state: next, persisted: true }
+  } catch {
+    return { state: next, persisted: false }
+  }
+}
+
+async function importLegacyBookmarks(viewerId: string, signal: AbortSignal) {
+  const key = 'gonets-feed-v1:' + viewerId
+  const state = readFeed(key)
+  const localIds = new Set(state.posts.map(({ id }) => id))
+  const pending = Object.entries(state.activity).filter(([id, activity]) =>
+    activity?.saved && !localIds.has(id) && /^[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}$/i.test(id),
+  )
+  const bookmarks = new Map<string, boolean>()
+  let failed = false
+  for (let index = 0; index < pending.length; index += 5) {
+    await Promise.all(pending.slice(index, index + 5).map(async ([id]) => {
+      try {
+        const { saved } = await setPostBookmark(id, true, signal, viewerId)
+        bookmarks.set(id, saved)
+      } catch (error) {
+        if (signal.aborted) throw error
+        if (!(error instanceof MessengerApiError && error.status === 404)) failed = true
+      }
+    }))
+  }
+  if (bookmarks.size) {
+    const { persisted } = updateFeedStorage(key, state, (current) => {
+      const activity = { ...current.activity }
+      for (const id of bookmarks.keys()) {
+        if (activity[id]) activity[id] = { ...activity[id], saved: false }
+      }
+      return { ...current, activity }
+    })
+    failed ||= !persisted
+  }
+  return { bookmarks, failed }
+}

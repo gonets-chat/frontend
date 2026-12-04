@@ -1,0 +1,212 @@
+.community {
+  --home-panel: var(--field);
+  --community-inset: clamp(0.75rem, 1.6vw, 1rem);
+  container: community / inline-size;
+}
+
+.community .profile__avatar svg {
+  width: 45%;
+  height: auto;
+}
+
+.community__subscribe[aria-pressed='true'] {
+  background: var(--surface);
+  color: var(--text-strong);
+  border-color: var(--line);
+}
+
+.community__layout,
+.community__sidebar {
+  display: grid;
+  align-items: start;
+  gap: var(--app-panel-gap);
+}
+
+/* Glisse's Glass draws the panels; their shape comes from this radius. */
+.community__panel {
+  min-width: 0;
+  padding: var(--community-inset);
+  border-radius: 1.5rem;
+}
+
+/* The whole panel is the link. */
+.community__panel--link {
+  padding: 0;
+}
+
+/* The posts sit straight on the panel: no plate of their own. */
+.community .home__posts {
+  overflow: visible;
+  border: 0;
+  border-radius: 0;
+  background: none;
+}
+
+.community__panel h2 {
+  font-size: 0.975rem;
+  font-weight: 650;
+}
+
+.community__panel h2 > span {
+  margin-inline-start: 0.25rem;
+  color: var(--text-muted);
+  font-size: 0.8125rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.community__toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  margin-block-end: 0.75rem;
+}
+
+.community__tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem;
+}
+
+.community__tabs a {
+  padding: 0.375rem 0.75rem;
+  border-radius: 0.625rem;
+  color: var(--text-muted);
+  font-size: 0.875rem;
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.community__tabs a[aria-current],
+.community__tabs a:hover {
+  background: var(--surface);
+  color: var(--text-strong);
+}
+
+/* Glisse's SearchField: only its width is set here. */
+.community__search {
+  width: 11rem;
+  min-width: 0;
+}
+
+.community__empty,
+.community__photo figcaption {
+  margin-block: 0.625rem 0.25rem;
+  color: var(--text-muted);
+  font-size: 0.875rem;
+}
+
+.community__photo a {
+  display: block;
+  border-radius: 0.75rem;
+}
+
+.community__article p {
+  color: var(--text-muted);
+  line-height: 1.5;
+}
+
+.community__shortcuts,
+.community__people {
+  display: grid;
+  gap: 0.5rem;
+}
+
+.community__shortcuts {
+  grid-template-columns: minmax(0, 1fr) minmax(5rem, 1.25fr) minmax(0, 1fr);
+}
+
+.community__shortcuts a,
+.community__people li {
+  min-width: 0;
+  display: grid;
+  justify-items: center;
+  gap: 0.375rem;
+  border-radius: 0.625rem;
+  color: var(--text-strong);
+  text-decoration: none;
+  font-size: 0.75rem;
+  text-align: center;
+  overflow-wrap: anywhere;
+}
+
+.community__shortcuts a {
+  padding: 0.375rem 0.125rem;
+}
+
+.community__shortcuts a:is(:hover, [aria-current]) {
+  background: var(--surface);
+  color: var(--accent);
+}
+
+.community__shortcut-icon {
+  display: grid;
+  width: min(100%, 2.75rem);
+  aspect-ratio: 1;
+  place-items: center;
+  border-radius: 0.875rem;
+  background: color-mix(in srgb, var(--accent) 18%, var(--surface));
+  color: var(--accent);
+}
+
+.community__cart {
+  display: flex;
+  padding: var(--community-inset);
+  align-items: center;
+  gap: 0.75rem;
+  color: var(--text-strong);
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.community__cart:is(:hover, [aria-current]),
+.community__cart svg {
+  color: var(--accent);
+}
+
+.community__friends,
+.community__contact {
+  display: flex;
+  align-items: center;
+  gap: 0.625rem;
+  margin-block-start: 0.75rem;
+  font-size: 0.875rem;
+}
+
+.community__friends p,
+.community__contact p + p {
+  color: var(--text-muted);
+  font-size: 0.8125rem;
+}
+
+.community__stack {
+  --chat-avatar-size: 2.125rem;
+  display: flex;
+  flex: none;
+}
+
+.community__stack .chat-avatar {
+  border: 2px solid var(--field);
+  font-size: 0.75rem;
+}
+
+.community__stack .chat-avatar + .chat-avatar {
+  margin-inline-start: -0.45rem;
+}
+
+.community__people {
+  --chat-avatar-size: 2.25rem;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  margin-block-start: 0.875rem;
+}
+
+.community__contact {
+  --chat-avatar-size: 2.375rem;
+}
+
+@container community (min-width: 48.25rem) {
+  .community__layout {
+    grid-template-columns: minmax(0, var(--app-feed-width)) var(--app-panel-width);
+  }
+}

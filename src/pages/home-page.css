@@ -1,0 +1,496 @@
+.home {
+  --home-panel: color-mix(in srgb, var(--field) 88%, var(--surface));
+  container: home / inline-size;
+  width: min(100% - 2 * var(--app-panel-inset), var(--app-content-width));
+  margin-inline: var(--app-content-margin, auto);
+}
+
+.home__layout,
+.home__sidebar,
+.home__posts {
+  display: grid;
+  gap: var(--app-panel-gap);
+}
+
+.home__layout {
+  max-width: var(--app-feed-width);
+  margin-inline: var(--app-content-margin, auto);
+  align-items: start;
+}
+
+.home__panel {
+  border: 1px solid var(--panel-glass-border);
+  border-radius: 1.25rem;
+  background: var(--panel-glass-background);
+  box-shadow: var(--panel-glass-shadow);
+  backdrop-filter: blur(14px);
+}
+
+.home__feed,
+.home__side-card {
+  min-width: 0;
+  padding: clamp(0.75rem, 1.7vw, 1.125rem);
+}
+
+/* Solid cards: the feed and its side cards read better on a flat colour than on glass. */
+.home__side-card,
+.home__posts {
+  border: 1px solid var(--line);
+  background: var(--field);
+}
+
+.home__side-card {
+  border-radius: 1.25rem;
+}
+
+.home__link,
+.home__reactions button {
+  border: 0;
+  background: transparent;
+  color: var(--accent);
+  font: inherit;
+  cursor: pointer;
+}
+
+.home__link {
+  padding: 0.375rem 0.5rem;
+  border-radius: 0.5rem;
+  font-size: 0.875rem;
+}
+
+.home__composer-form,
+.home__reply-form {
+  display: flex;
+  align-items: end;
+  gap: 0.625rem;
+}
+
+/* Glisse's Glass draws the comment field; its shape comes from this radius. */
+.home__reply {
+  border-radius: 1.375rem;
+}
+
+.home__reply-form {
+  padding: 0.375rem 0.5rem;
+}
+
+/* Glisse's Glass draws the background; its shape comes from this radius. */
+.home__composer {
+  --chat-avatar-size: 2.25rem;
+  margin-block-end: 1rem;
+  border-radius: 1.5rem;
+}
+
+.home__composer-form {
+  padding: 0.5rem;
+}
+
+/* The whole field shows focus, as its border did before Glass drew it. */
+.home__composer:has(textarea:focus-visible) {
+  outline: 2px solid color-mix(in srgb, var(--accent) 60%, transparent);
+  outline-offset: 2px;
+}
+
+.home .home__composer textarea:focus-visible {
+  outline: none;
+}
+
+.home__composer-form > .chat-avatar {
+  align-self: center;
+}
+
+.home__composer textarea,
+.home__reply input {
+  flex: 1;
+  min-width: 0;
+  min-height: 2.25rem;
+  padding: 0.375rem 0.25rem;
+  line-height: 1.4;
+  border: 0;
+  border-radius: 0.5rem;
+  background: transparent;
+  color: var(--text-strong);
+  font: inherit;
+}
+
+.home__composer textarea {
+  max-height: 9rem;
+  /* Zoomed in, one line can be a pixel taller than the field: no scrollbar for that. */
+  scrollbar-width: none;
+  resize: none;
+  field-sizing: content;
+}
+
+.home__composer textarea::placeholder,
+.home__reply input::placeholder {
+  color: var(--text-muted);
+}
+
+.home__publish {
+  display: grid;
+  width: 2.25rem;
+  aspect-ratio: 1;
+  flex: none;
+  place-items: center;
+  border: 0;
+  border-radius: 50%;
+  background: var(--accent);
+  color: var(--accent-foreground);
+  cursor: pointer;
+}
+
+.home__publish:disabled {
+  background: transparent;
+  color: var(--text-muted);
+  cursor: default;
+}
+
+/* One continuous surface, posts one after another as in a VK feed. */
+.home__posts {
+  gap: 0;
+  overflow: hidden;
+  border-radius: 1.25rem;
+}
+
+.home__posts > :not(.home__post) {
+  margin: 0.75rem 0.875rem;
+}
+
+.home__post {
+  --post-padding: 0.875rem;
+  display: grid;
+  min-width: 0;
+  gap: 0.625rem;
+  padding: var(--post-padding);
+}
+
+.home__post-author {
+  display: flex;
+  align-items: center;
+  gap: 0.625rem;
+}
+
+.home__post-author h2,
+.home__side-card h2 {
+  font-size: 0.9375rem;
+  font-weight: 650;
+}
+
+.home__notice {
+  color: var(--text-muted);
+  font-size: 0.875rem;
+}
+
+.home__post-text {
+  font-size: 0.9375rem;
+  line-height: 1.5;
+}
+
+.home__post-photo {
+  display: block;
+  width: calc(100% + 2 * var(--post-padding));
+  max-width: none;
+  margin-inline: calc(-1 * var(--post-padding));
+  padding: 0;
+  border: 0;
+  background: none;
+  cursor: zoom-in;
+}
+
+.home__post-image {
+  display: block;
+  width: 100%;
+  height: auto;
+  aspect-ratio: 16 / 10;
+  object-fit: cover;
+}
+
+.home__reactions {
+  display: flex;
+  gap: 0.5rem;
+}
+
+.home__reactions button {
+  display: inline-flex;
+  min-width: 2.25rem;
+  min-height: 2.25rem;
+  align-items: center;
+  justify-content: center;
+  gap: 0.375rem;
+  padding-inline: 0.75rem;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--text-muted) 10%, transparent);
+  color: var(--text-muted);
+  font-size: 0.8125rem;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  transition: background-color 140ms ease, color 140ms ease;
+}
+
+.home__bookmark[aria-pressed='true'],
+.home__reactions button[aria-expanded='true'] {
+  color: var(--accent);
+}
+
+.home__bookmark[aria-pressed='true'] svg {
+  fill: color-mix(in srgb, currentColor 32%, transparent);
+}
+
+.home__like[aria-pressed='true'] {
+  background: color-mix(in srgb, light-dark(#c8283e, #ff6878) 14%, transparent);
+  color: light-dark(#c8283e, #ff6878);
+}
+
+.home__like[aria-pressed='true'] svg {
+  fill: currentColor;
+}
+
+.home__reactions button:hover {
+  background: color-mix(in srgb, var(--text-muted) 18%, transparent);
+  color: var(--text-strong);
+}
+
+.home__link:hover {
+  background: var(--field);
+}
+
+.home__like-icon {
+  position: relative;
+  display: grid;
+  place-items: center;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .home__like-icon[data-animate] svg {
+    animation: home-like-pop 360ms ease-out;
+  }
+
+  .home__like-icon[data-animate]::after {
+    position: absolute;
+    inset: -0.125rem;
+    border: 1px solid currentColor;
+    border-radius: 50%;
+    opacity: 0;
+    pointer-events: none;
+    content: '';
+    animation: home-like-ring 420ms ease-out;
+  }
+}
+
+@keyframes home-like-pop {
+  0%, 100% { transform: scale(1); }
+  36% { transform: scale(1.34); }
+  68% { transform: scale(0.94); }
+}
+
+@keyframes home-like-ring {
+  from {
+    opacity: 0.65;
+    transform: scale(0.72);
+  }
+  to {
+    opacity: 0;
+    transform: scale(1.65);
+  }
+}
+
+.home__bookmark {
+  margin-inline-start: auto;
+}
+
+.home__comments {
+  display: grid;
+  gap: 0.625rem;
+  padding-block-start: 0.625rem;
+  border-block-start: 1px solid var(--line);
+  font-size: 0.875rem;
+}
+
+.home__comments {
+  gap: 0.875rem;
+}
+
+.home__comments li + li {
+  margin-block-start: 0.75rem;
+}
+
+/* A comment: who wrote it, then what they wrote. */
+.home__comment {
+  --chat-avatar-size: 2.25rem;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: center;
+  gap: 0.625rem;
+}
+
+.home__comment .home__link {
+  padding-inline: 0;
+}
+
+.home__post-author h2 a,
+.home__side-card h2 a,
+.home__online a {
+  color: inherit;
+  text-decoration: none;
+}
+
+.home__post-author h2 a:hover,
+.home__side-card h2 a:hover,
+.home__online a:hover {
+  color: var(--accent);
+}
+
+.home__communities,
+.home__online {
+  margin-block-start: 0.75rem;
+}
+
+.home__communities {
+  display: grid;
+  gap: 0.125rem;
+  margin-inline: -0.5rem;
+}
+
+.home__communities a {
+  display: grid;
+  width: 100%;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 0.625rem;
+  padding: 0.4375rem 0.5rem;
+  border-radius: 0.75rem;
+  color: var(--text-strong);
+  font-size: 0.875rem;
+  font-weight: 550;
+  text-decoration: none;
+  transition: background-color 140ms ease;
+}
+
+.home__communities a:hover {
+  background: color-mix(in srgb, var(--surface) 70%, var(--accent) 10%);
+}
+
+.home__communities .community-avatar {
+  --chat-avatar-size: 2.375rem;
+}
+
+.community-avatar[data-community='photo'] {
+  background: light-dark(#375979, #365c77);
+}
+
+.community-avatar[data-community='books'] {
+  background: light-dark(#725233, #765641);
+}
+
+.home__all {
+  display: inline-block;
+  margin-block-start: 0.5rem;
+  color: var(--accent);
+  font-size: 0.875rem;
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.home__all:hover {
+  text-decoration: underline;
+}
+
+/* One colour for each community, so the circles with their glyphs are told apart. */
+.community-avatar[data-community='memes'] { background: light-dark(#8a5a1f, #8a6125); }
+.community-avatar[data-community='pets'] { background: light-dark(#7a4a5a, #84505f); }
+.community-avatar[data-community='cinema'] { background: light-dark(#5b3b7a, #624082); }
+.community-avatar[data-community='games'] { background: light-dark(#3a4f8a, #3f559a); }
+.community-avatar[data-community='music'] { background: light-dark(#8a3a4a, #963f50); }
+.community-avatar[data-community='travel'] { background: light-dark(#2f6a7a, #2f7387); }
+.community-avatar[data-community='food'] { background: light-dark(#7a5a1f, #856324); }
+
+.home__chevron {
+  color: var(--text-muted);
+  font-size: 1.125rem;
+}
+
+.home__online {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0.375rem;
+}
+
+.home__online a {
+  display: grid;
+  justify-items: center;
+  gap: 0.375rem;
+  border-radius: 0.5rem;
+  font-size: 0.8125rem;
+}
+
+.home__online a > span:last-child {
+  max-width: 100%;
+}
+
+.home__online-avatar {
+  --chat-avatar-size: 2.375rem;
+  position: relative;
+}
+
+.home__online-avatar::after {
+  position: absolute;
+  inset: auto 0 0 auto;
+  width: 0.625rem;
+  aspect-ratio: 1;
+  border: 2px solid var(--home-panel);
+  border-radius: 50%;
+  background: light-dark(#198350, #63d59c);
+  content: '';
+}
+
+.home__side-card .home__notice {
+  margin-block-start: 0.625rem;
+}
+
+.home :is(a, button, input, textarea):focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+/* Two columns once the feed keeps the chat list's width beside the side panel;
+   the feed then takes the room left, up to --app-feed-width. */
+@container home (min-width: 48.25rem) {
+  .home__layout {
+    max-width: none;
+    grid-template-columns: minmax(0, var(--app-feed-width)) var(--app-panel-width);
+  }
+}
+
+/* The window a post opens in when its comments are pressed: the post, then its comments. */
+.post-window {
+  --lg-modal-width: min(100% - 2rem, 44rem);
+  /* The rest of the screen goes dark behind the window. */
+  --lg-scrim: rgb(0 0 0 / 0.62);
+}
+
+/* No bar over the window: the close button sits in the post's own top row. */
+.post-window__top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+}
+
+.post-window__post:focus {
+  outline: none;
+}
+
+.post-window__post {
+  --post-padding: 1rem;
+  padding: 0;
+}
+
+.post-window__post .home__post-image {
+  width: calc(100% + 2 * var(--post-padding));
+  max-width: none;
+  margin-inline: calc(-1 * var(--post-padding));
+}
+
+.post-window__post .home__comments {
+  margin-block-start: 0.25rem;
+}

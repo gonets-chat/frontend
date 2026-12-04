@@ -4,6 +4,30 @@
     <meta charset="UTF-8" />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="color-scheme" content="light dark" />
+    <script>
+      try {
+        const theme = localStorage.getItem('gonets-theme')
+        if (theme === 'light' || theme === 'dark') {
+          document.documentElement.dataset.theme = theme
+        }
+        // Accent colour and wallpaper chosen in the settings; the app checks the values again.
+        for (const setting of ['accent', 'wallpaper']) {
+          const value = localStorage.getItem('gonets-' + setting)
+          if (value && /^[a-z0-9-]+$/.test(value)) document.documentElement.dataset[setting] = value
+        }
+        const opacity = Number(localStorage.getItem('gonets-wallpaper-opacity'))
+        if (opacity >= 20 && opacity <= 100) document.documentElement.style.setProperty('--wallpaper-opacity', String(opacity / 100))
+        // Menu style and light effects for slow devices.
+        if (localStorage.getItem('gonets-nav') === 'list') document.documentElement.dataset.nav = 'list'
+        if (localStorage.getItem('gonets-effects') === 'light') {
+          document.documentElement.dataset.effects = 'light'
+          document.documentElement.dataset.glisseRefraction = 'off'
+        }
+      } catch {
+        // The system theme remains the default if storage is unavailable.
+      }
+    </script>
     <meta
       name="description"
       content="React-интерфейс социальной платформы OpenVerse"

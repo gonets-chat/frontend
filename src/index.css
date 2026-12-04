@@ -1,11 +1,44 @@
+@layer theme, base, components, utilities;
+@import 'tailwindcss/theme.css' layer(theme);
+@import 'tailwindcss/utilities.css' layer(utilities);
+
 :root {
-  --background: #f7f6fb;
-  --surface: #ffffff;
-  --border: #e7e3ef;
-  --text-strong: #201a2b;
-  --text-muted: #71697d;
-  --accent: #6d4aff;
-  --accent-soft: #eee9ff;
+  color-scheme: light dark;
+  --background: light-dark(#ffffff, #10161d);
+  --text-strong: light-dark(#17212b, #eaf1f8);
+  --text-muted: light-dark(#556576, #adbbc9);
+  --surface: light-dark(#eaf0f5, #202b36);
+  --field: light-dark(#f6f8fa, #18222d);
+  --line: light-dark(#d5dfe8, #344655);
+  --accent: light-dark(#246ba8, #8ec9f5);
+  --accent-foreground: light-dark(#ffffff, #10161d);
+  --outgoing: light-dark(#20364a, #294965);
+  --outgoing-foreground: #f4f8fc;
+  --outgoing-muted: light-dark(#bdcedc, #d0e1ee);
+  --receipt: light-dark(#9cd8ff, #a9dcff);
+  --avatar-background: var(--outgoing);
+  --avatar-foreground: var(--outgoing-foreground);
+  --glass-glint: light-dark(#ffffff, #8ec9f538);
+  --glass-depth: light-dark(#20364a33, #070b10ad);
+  --glass-fill:
+    radial-gradient(ellipse at 27% 0, var(--glass-glint), transparent 66%),
+    linear-gradient(165deg, var(--field), color-mix(in srgb, var(--surface), var(--accent) 26%));
+  --glass-shadow:
+    inset 0 1px 2px var(--glass-glint),
+    inset 0 0 0 1px var(--line),
+    0 3px 7px var(--glass-depth);
+  --panel-glass-border: color-mix(in srgb, var(--glass-glint), var(--line) 45%);
+  --panel-glass-background:
+    radial-gradient(ellipse at 20% 0, color-mix(in srgb, var(--glass-glint) 65%, transparent), transparent 58%),
+    color-mix(in srgb, var(--field) 77%, transparent);
+  --panel-glass-shadow: inset 0 1px 2px var(--glass-glint), 0 0.375rem 1rem -0.25rem var(--glass-depth);
+  --wallpaper-center: light-dark(#adc6dfdb, #121f2eeb);
+  --wallpaper-edge: light-dark(#ffffffe0, #2b455ee8);
+  --wallpaper-pattern: url('/chat-wallpaper.webp') 50% 0 / 32rem repeat;
+  --gonets-wallpaper:
+    linear-gradient(to bottom right, var(--wallpaper-edge) 8%, var(--wallpaper-center) 48% 52%, var(--wallpaper-edge) 92%),
+    var(--wallpaper-pattern),
+    var(--background);
 
   font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont,
     'Segoe UI', sans-serif;
@@ -17,20 +50,156 @@
   -moz-osx-font-smoothing: grayscale;
 }
 
+:root[data-theme='light'] {
+  color-scheme: light;
+}
+
+:root[data-theme='dark'] {
+  color-scheme: dark;
+}
+
+/* Accent colour, as in Telegram: one base colour drives buttons, links,
+   your message bubbles and read ticks. Without data-accent the theme's own stays. */
+:root[data-accent] {
+  --accent: light-dark(var(--accent-base), color-mix(in oklab, var(--accent-base) 62%, #ffffff));
+  --accent-foreground: light-dark(#ffffff, #10161d);
+  --outgoing: light-dark(
+    color-mix(in oklab, var(--accent-base) 60%, #0c1620),
+    color-mix(in oklab, var(--accent-base) 46%, #121a22)
+  );
+  --outgoing-foreground: #f6f9fc;
+  --outgoing-muted: color-mix(in oklab, var(--accent-base) 22%, #e8eef4);
+  --receipt: color-mix(in oklab, var(--accent-base) 35%, #ffffff);
+  --avatar-background: var(--outgoing);
+  --avatar-foreground: var(--outgoing-foreground);
+}
+
+:root[data-accent='blue'] { --accent-base: #3390ec; }
+:root[data-accent='teal'] { --accent-base: #1fa3a3; }
+:root[data-accent='green'] { --accent-base: #3a9a4e; }
+:root[data-accent='violet'] { --accent-base: #8a5cd6; }
+:root[data-accent='pink'] { --accent-base: #d6488f; }
+:root[data-accent='orange'] { --accent-base: #e07b28; }
+:root[data-accent='red'] { --accent-base: #d9473f; }
+
+/* Wallpaper, as in Telegram: a pattern over a gradient of colours, a plain
+   gradient or a photo. Without data-wallpaper the theme's own stays.
+   Each rule also applies to its preview tile in the settings. */
+:root[data-wallpaper^='pattern'],
+[data-wallpaper-preview^='pattern'] {
+  --gonets-wallpaper:
+    linear-gradient(to bottom right, var(--wallpaper-edge) 8%, var(--wallpaper-center) 48% 52%, var(--wallpaper-edge) 92%),
+    var(--wallpaper-pattern),
+    var(--background);
+}
+
+:root[data-wallpaper='pattern-sky'],
+[data-wallpaper-preview='pattern-sky'] {
+  --wallpaper-center: light-dark(#adc6dfdb, #121f2eeb);
+  --wallpaper-edge: light-dark(#ffffffe0, #2b455ee8);
+}
+
+:root[data-wallpaper='plain'],
+[data-wallpaper-preview='plain'] {
+  --wallpaper-tint-opacity: 0;
+  --gonets-wallpaper: linear-gradient(
+    to bottom right,
+    light-dark(#eef3f8, #1b2733),
+    light-dark(#c9d8e8, #0f161d)
+  );
+}
+
+/* Doodle wallpapers: a pattern drawn over a gradient, one picture each (public/wallpapers).
+   The light themes use the space pictures, the dark theme its own dark ones. */
+:root {
+  --wallpaper-image-1: url('/wallpapers/space-1.webp');
+  --wallpaper-image-2: url('/wallpapers/space-2.webp');
+  --wallpaper-image-3: url('/wallpapers/space-3.webp');
+  --wallpaper-image-4: url('/wallpapers/space-4.webp');
+  --wallpaper-image-5: url('/wallpapers/space-5.webp');
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme]) {
+    --wallpaper-image-1: url('/wallpapers/dark-1.webp');
+    --wallpaper-image-2: url('/wallpapers/dark-2.webp');
+    --wallpaper-image-3: url('/wallpapers/dark-3.webp');
+    --wallpaper-image-4: url('/wallpapers/dark-4.webp');
+    --wallpaper-image-5: url('/wallpapers/dark-5.webp');
+  }
+}
+
+:root[data-theme='dark'] {
+  --wallpaper-image-1: url('/wallpapers/dark-1.webp');
+  --wallpaper-image-2: url('/wallpapers/dark-2.webp');
+  --wallpaper-image-3: url('/wallpapers/dark-3.webp');
+  --wallpaper-image-4: url('/wallpapers/dark-4.webp');
+  --wallpaper-image-5: url('/wallpapers/dark-5.webp');
+}
+
+:root[data-wallpaper^='space-'],
+[data-wallpaper-preview^='space-'] {
+  --wallpaper-tint-opacity: 0;
+}
+
+:root[data-wallpaper='space-1'],
+[data-wallpaper-preview='space-1'] {
+  --gonets-wallpaper: var(--wallpaper-image-1) center / cover no-repeat var(--background);
+}
+
+:root[data-wallpaper='space-2'],
+[data-wallpaper-preview='space-2'] {
+  --gonets-wallpaper: var(--wallpaper-image-2) center / cover no-repeat var(--background);
+}
+
+:root[data-wallpaper='space-3'],
+[data-wallpaper-preview='space-3'] {
+  --gonets-wallpaper: var(--wallpaper-image-3) center / cover no-repeat var(--background);
+}
+
+:root[data-wallpaper='space-4'],
+[data-wallpaper-preview='space-4'] {
+  --gonets-wallpaper: var(--wallpaper-image-4) center / cover no-repeat var(--background);
+}
+
+:root[data-wallpaper='space-5'],
+[data-wallpaper-preview='space-5'] {
+  --gonets-wallpaper: var(--wallpaper-image-5) center / cover no-repeat var(--background);
+}
+
+:root[data-wallpaper='photo-map'],
+[data-wallpaper-preview='photo-map'] {
+  --wallpaper-tint-opacity: 0;
+  --gonets-wallpaper: url('/green-map-wallpaper.jpg') center / cover no-repeat var(--background);
+}
+
 * {
   box-sizing: border-box;
 }
 
 body {
   min-width: 320px;
-  min-height: 100vh;
+  min-height: 100dvh;
   margin: 0;
 }
 
-h1 {
-  max-width: 760px;
-  margin: 0;
-  font-size: clamp(38px, 7vw, 68px);
-  line-height: 1.02;
-  letter-spacing: -0.055em;
+.app-shell::after,
+.auth-shell::after {
+  position: absolute;
+  z-index: -1;
+  inset: 0;
+  background:
+    radial-gradient(ellipse at 25% 28%, light-dark(#7759a1, #b49bea), transparent 44%) 50% 0 / 32rem repeat,
+    radial-gradient(ellipse at 78% 69%, light-dark(#3a8274, #6bbba6), transparent 43%) 50% 0 / 32rem repeat,
+    light-dark(#477596, #78b2d4);
+  opacity: var(--wallpaper-tint-opacity, 0.16);
+  mask: var(--wallpaper-pattern);
+  pointer-events: none;
+  content: '';
+}
+
+/* No focus ring on buttons, links, photos and other controls: it lit up after a click as well,
+   for example on a photo once its viewer closed. Fields where you type keep theirs. */
+:focus-visible:not(textarea, select, input:not([type='checkbox'], [type='radio'], [type='range'], [type='button'], [type='submit'], [type='file'])) {
+  outline: none !important;
 }

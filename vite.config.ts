@@ -1,17 +1,24 @@
+import tailwindcss from '@tailwindcss/vite'
 import react from '@vitejs/plugin-react'
 import { defineConfig } from 'vite'
 
 // https://vite.dev/config/
+// The API usually runs on :8000; API_TARGET points the dev proxy elsewhere when that port is taken.
+const api = process.env.API_TARGET ?? 'http://localhost:8000'
+
 export default defineConfig({
-  plugins: [react()],
+  plugins: [react(), tailwindcss()],
   server: {
     port: 5173,
     proxy: {
-      '/auth': 'http://localhost:8000',
-      '/chat': 'http://localhost:8000',
-      '/users': 'http://localhost:8000',
+      '/auth': api,
+      // Not a bare prefix: it would also catch /chat-wallpaper.webp.
+      '^/chat(/|$)': api,
+      '/users': api,
+      '/feed': api,
+      '/posts': api,
       '/ws': {
-        target: 'ws://localhost:8000',
+        target: api.replace(/^http/, 'ws'),
         ws: true,
       },
     },
