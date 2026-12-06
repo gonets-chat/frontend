@@ -203,3 +203,15 @@ body {
 :focus-visible:not(textarea, select, input:not([type='checkbox'], [type='radio'], [type='range'], [type='button'], [type='submit'], [type='file'])) {
   outline: none !important;
 }
+
+/* Saved passwords and addresses: the browser paints filled fields with its own light background,
+   which turns a glass field white. Keep the field's own background and the theme's text colour. */
+input:-webkit-autofill,
+input:-webkit-autofill:hover,
+input:-webkit-autofill:focus,
+input:autofill {
+  -webkit-text-fill-color: currentColor;
+  caret-color: currentColor;
+  box-shadow: 0 0 0 1000px transparent inset;
+  transition: background-color 600000s 0s, color 600000s 0s;
+}

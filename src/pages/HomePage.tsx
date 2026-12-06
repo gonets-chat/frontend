@@ -49,7 +49,7 @@ function Feed({ feed, communities, migrationFailed, online }: {
   for (const post of [...published, ...feed.items.map(feedPost), ...(older?.posts ?? [])]) {
     if (!serverPosts.has(post.id)) serverPosts.set(post.id, post)
   }
-  const localPosts = [...state.posts, ...demoPosts.filter(({ community, id }) => community !== 'gonets' || savedView && state.activity[id]?.saved)]
+  const localPosts = [...state.posts, ...demoPosts]
   const posts = savedView
     ? [...(savedPage?.posts ?? []), ...localPosts.filter(({ id }) => state.activity[id]?.saved)]
     : [...serverPosts.values(), ...localPosts]

@@ -2,6 +2,8 @@ import { redirect } from 'react-router'
 import type { LoaderFunctionArgs } from 'react-router'
 import { apiRequest, MessengerApiError, withSession } from './messenger-api'
 import { getFriends, getFriendship } from './friends-api'
+import { getCommunityList } from './community-list'
+import { cached } from '../app/loader-cache'
 import type { Person } from './messenger-api'
 
 const profileId = /^[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}$/i
@@ -11,22 +13,29 @@ export function getCurrentProfile(signal: AbortSignal) {
 }
 
 export function loadProfile({ params: { userId }, request }: LoaderFunctionArgs) {
-  const { signal } = request
   return withSession(request, async () => {
     if (!userId) {
-      const person = await getCurrentProfile(signal)
-      const contacts = getFriends(signal).then(({ friends }) => friends).catch(() => [])
-      return { own: true as const, person, contacts }
+      return cached('profile:me', request.signal, async (signal) => {
+        const [person, contacts, communities] = await Promise.all([
+          getCurrentProfile(signal),
+          getFriends(signal).then(({ friends }) => friends).catch(() => []),
+          getCommunityList(signal).then((list) => list.filter(({ subscribed }) => subscribed)).catch(() => []),
+        ])
+        return { own: true as const, person, contacts, communities }
+      })
     }
     if (!profileId.test(userId)) throw new Response(null, { status: 404 })
     try {
-      const [viewer, person, friendship] = await Promise.all([
-        getCurrentProfile(signal),
-        apiRequest<Person>('/users/' + encodeURIComponent(userId), { signal }),
-        getFriendship(userId, signal),
-      ])
-      if (viewer.id === person.id) throw redirect('/profile')
-      return { own: false as const, person, friendship }
+      const profile = await cached(`profile:${userId}`, request.signal, async (signal) => {
+        const [viewer, person, friendship] = await Promise.all([
+          getCurrentProfile(signal),
+          apiRequest<Person>('/users/' + encodeURIComponent(userId), { signal }),
+          getFriendship(userId, signal),
+        ])
+        return { own: false as const, person, friendship, self: viewer.id === person.id }
+      })
+      if (profile.self) throw redirect('/profile')
+      return profile
     } catch (error) {
       if (error instanceof MessengerApiError && error.status === 404) throw new Response(null, { status: 404 })
       throw error

@@ -1,4 +1,5 @@
 import { ChatAvatar } from '../components/ui/chat-avatar'
+import { clearCache } from '../app/loader-cache'
 import { CornerUpLeft, FileText, Paperclip, UsersRound, X } from 'lucide-react'
 import { Fragment, useEffect, useEffectEvent, useLayoutEffect, useRef, useState } from 'react'
 import type { FormEvent, KeyboardEvent, PointerEvent } from 'react'
@@ -10,10 +11,11 @@ import { ReadReceipt } from '../components/ui/read-receipt'
 import { readChatDraft, writeChatDraft } from './chat-drafts'
 import type { ChatDraft } from './chat-drafts'
 import { GroupInfo } from './GroupInfo'
+import { ProfileSheet } from './ProfileSheet'
 import { MessageActions } from './MessageActions'
 import { presenceLabel } from './last-seen'
 import { attachmentLimit, attachmentPath, getChatPresence, getLatestMessages, getMessagePage, messageLimit, messageTime, personName, sendAttachment } from './messenger-api'
-import type { ChatMessage, loadConversation, MessagePage } from './messenger-api'
+import type { ChatMessage, loadConversation, MessagePage, Person } from './messenger-api'
 import type { MessengerState } from './ChatListPage'
 import { useTyping } from './use-typing'
 
@@ -94,11 +96,16 @@ function Conversation({ chat, history }: Awaited<ReturnType<typeof loadConversat
   const typing = useTyping(socket)
   const [replyTo, setReplyTo] = useState<ChatMessage>()
   const [infoOpen, setInfoOpen] = useState(false)
+  // Whose profile window is open: the person in a direct chat, or a member of a group.
+  const [profileOf, setProfileOf] = useState<Person>()
   const revalidator = useRevalidator()
 
   // Members or the title of this group changed (maybe by someone else): read the chat again.
   useEffect(() => socket.subscribeChatChanged((changedId) => {
-    if (changedId === chat.id) void revalidator.revalidate()
+    if (changedId === chat.id) {
+      clearCache('chat')
+      void revalidator.revalidate()
+    }
   }), [socket, chat.id, revalidator])
   const lastTypingSent = useRef(0)
   const [peerStatus, setPeerStatus] = useState(() => ({
@@ -494,11 +501,19 @@ function Conversation({ chat, history }: Awaited<ReturnType<typeof loadConversat
               <path d="M19 12H5m7 7-7-7 7-7" />
             </svg>
           </Link>
-          <ChatAvatar className="conversation__icon" name={chat.title} src={chat.peer?.avatar_url} group={chat.type === 'group'} />
-          <hgroup className="min-w-0">
-            <h1 id="conversation-title" className="m-0 truncate text-base font-semibold">{chat.title}</h1>
-            <p className="conversation__details m-0" data-typing={typingNames.length > 0 || undefined} data-online={chat.type === 'direct' && peerStatus.online || undefined} aria-live="polite">{details}</p>
-          </hgroup>
+          <button
+            className="conversation__peer"
+            type="button"
+            aria-haspopup="dialog"
+            aria-label={chat.type === 'group' ? 'О группе' : 'Открыть профиль'}
+            onClick={() => (chat.type === 'group' ? setInfoOpen(true) : chat.peer && setProfileOf(chat.peer))}
+          >
+            <ChatAvatar className="conversation__icon" name={chat.title} src={chat.peer?.avatar_url} group={chat.type === 'group'} />
+            <hgroup className="min-w-0">
+              <h1 id="conversation-title" className="m-0 truncate text-base font-semibold">{chat.title}</h1>
+              <p className="conversation__details m-0" data-typing={typingNames.length > 0 || undefined} data-online={chat.type === 'direct' && peerStatus.online || undefined} aria-live="polite">{details}</p>
+            </hgroup>
+          </button>
           {chat.type === 'group' && (
             <Button className="conversation__info ms-auto" size="sm" aria-label="О группе" title="О группе" icon={<UsersRound aria-hidden="true" />} onClick={() => setInfoOpen(true)} />
           )}
@@ -553,11 +568,19 @@ function Conversation({ chat, history }: Awaited<ReturnType<typeof loadConversat
                   }}
                 >
                   {!outgoing && !joinedAfter && (
-                    <ChatAvatar className="message-row__avatar" name={author} src={member?.avatar_url} />
+                    <button
+                      className="message-row__avatar-button"
+                      type="button"
+                      tabIndex={-1}
+                      aria-label={`Профиль: ${author}`}
+                      onClick={() => member && setProfileOf(member)}
+                    >
+                      <ChatAvatar className="message-row__avatar" name={author} src={member?.avatar_url} />
+                    </button>
                   )}
                   <div className="message-row__content min-w-0">
                     {showAuthor
-                      ? <p className="message-row__author m-0 font-semibold wrap-anywhere">{author}</p>
+                      ? <button className="message-row__author m-0 font-semibold wrap-anywhere" type="button" onClick={() => member && setProfileOf(member)}>{author}</button>
                       : <span className="sr-only">{outgoing ? 'Вы' : author}</span>}
                     <div
                       className="message-row__bubble flex flex-wrap items-baseline gap-x-2 gap-y-0.5"
@@ -705,6 +728,16 @@ function Conversation({ chat, history }: Awaited<ReturnType<typeof loadConversat
       {action && <MessageActions key={action.id} message={action} own={action.sender_id === userId} socket={socket} onClose={closeActions} onReply={() => startReply(action)} />}
       {photo && <PhotoViewer photo={photo} onClose={() => setPhoto(undefined)} />}
       {infoOpen && chat.type === 'group' && <GroupInfo chat={chat} onClose={() => setInfoOpen(false)} />}
+      {profileOf && (chat.type === 'direct' && profileOf.id === chat.peer?.id ? (
+        <ProfileSheet person={profileOf} status={presenceLabel(peerStatus.online, peerStatus.lastSeen, now)} online={peerStatus.online} chatId={chat.id} onClose={() => setProfileOf(undefined)} />
+      ) : (
+        <ProfileSheet
+          person={profileOf}
+          status={presenceLabel(chat.members.find(({ user_id }) => user_id === profileOf.id)?.is_online === true, profileOf.last_seen_at, now)}
+          online={chat.members.find(({ user_id }) => user_id === profileOf.id)?.is_online === true}
+          onClose={() => setProfileOf(undefined)}
+        />
+      ))}
     </section>
   )
 }

@@ -1,4 +1,5 @@
 import type { ActionFunctionArgs, LoaderFunctionArgs } from 'react-router'
+import { cached, clearCache } from '../app/loader-cache'
 import { apiRequest, MessengerApiError, withSession } from './messenger-api'
 import type { Person } from './messenger-api'
 
@@ -16,7 +17,7 @@ export function getFriends(signal: AbortSignal) {
 }
 
 export function loadFriends({ request }: LoaderFunctionArgs) {
-  return withSession(request, () => getFriends(request.signal))
+  return withSession(request, () => cached('friends', request.signal, getFriends))
 }
 
 export function searchPeople(
@@ -40,6 +41,9 @@ export async function changeFriendship({ request }: ActionFunctionArgs) {
     const form = await request.formData()
     const userId = form.get('userId')
     if (typeof userId !== 'string' || !userId) return { error: 'Пользователь не выбран.' }
+    // Lists of friends and profiles change with the answer; the router reads them again after this.
+    clearCache('friends')
+    clearCache('profile')
     try {
       const friendship = await apiRequest<Friendship>(friendshipPath(userId), {
         method: 'POST', headers: { 'Content-Type': 'application/json' }, signal: request.signal,

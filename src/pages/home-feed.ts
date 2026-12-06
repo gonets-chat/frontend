@@ -2,7 +2,7 @@ import type { LoaderFunctionArgs } from 'react-router'
 import { apiRequest, MessengerApiError, personName, withSession } from './messenger-api'
 import { getFriends } from './friends-api'
 import type { Person } from './messenger-api'
-import { getCommunityList, mergeCommunities } from './community-list'
+import { getCommunityList } from './community-list'
 
 export type FeedPost = {
   id: string
@@ -40,13 +40,19 @@ export function loadHome(args: LoaderFunctionArgs) {
     for (const post of feed.items) {
       post.saved = migration.bookmarks.get(post.id) ?? post.saved
     }
-    return { friends, feed, communities: mergeCommunities(live), migrationFailed: migration.failed }
+    return { friends, feed, communities: live, migrationFailed: migration.failed }
   })
 }
 
 export function getFeedPage(signal?: AbortSignal, before?: string, saved = false) {
   const suffix = before ? '?' + new URLSearchParams({ before }) : ''
   return apiRequest<ServerFeed>((saved ? '/feed/saved' : '/feed') + suffix, { signal })
+}
+
+/** A person's own posts, as their profile page shows them. */
+export function getUserPosts(userId: string, signal?: AbortSignal, before?: string) {
+  const suffix = before ? '?' + new URLSearchParams({ before }) : ''
+  return apiRequest<ServerFeed>('/feed/users/' + encodeURIComponent(userId) + suffix, { signal })
 }
 
 export function publishPost(content: string) {
@@ -73,14 +79,8 @@ export type FeedComment = { id: string; author: string; text: string }
 export type PostActivity = { liked?: boolean; saved?: boolean; comments?: FeedComment[] }
 export type FeedState = { posts: FeedPost[]; activity: Record<string, PostActivity>; subscriptions?: string[] }
 
-export { communities } from './community-list'
-export type { Community } from './community-list'
-
 export const demoPosts: FeedPost[] = [
   { id: 'demo-river', author: 'Анна Смирнова', text: 'В субботу встречаемся у набережной 🌿 Кто с нами?', createdAt: '2026-11-27T12:14:00+01:00', image: '/home-riverside.jpg', imageAlt: 'Набережная на закате', likes: 24, demo: true },
-  { id: 'demo-photo', community: 'photo', author: 'Фотопрогулки', text: 'Новый маршрут на эти выходные — городские мосты. Берите камеру, начнём прогулку у воды.', createdAt: '2026-11-26T18:20:00+01:00', likes: 56, demo: true },
-  { id: 'demo-books', community: 'books', author: 'Книжный клуб', text: 'Собираем список книг для следующей встречи. Делитесь тем, что хочется прочитать вместе.', createdAt: '2026-11-26T16:15:00+01:00', likes: 12, demo: true },
-  { id: 'demo-gonets', community: 'gonets', author: 'Гонец', text: 'Теперь на главной можно публиковать короткие заметки и видеть, кто из друзей в сети.', createdAt: '2026-11-26T10:00:00+01:00', likes: 8, demo: true },
 ]
 
 export function readFeed(storageKey?: string): FeedState {

@@ -343,6 +343,23 @@
   border-radius: 999px;
 }
 
+/* The photo and name in the bar open the profile window, or the group's. */
+.conversation__peer {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  gap: 0.75rem;
+  min-width: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: start;
+  cursor: pointer;
+  pointer-events: auto;
+}
+
 .conversation__back {
   display: grid;
   width: var(--composer-control-size);
@@ -568,9 +585,32 @@
 }
 
 .message-row__author {
+  display: block;
   margin-bottom: 0.25rem;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
   font-size: 0.875rem;
   line-height: 1.4;
+  text-align: start;
+  cursor: pointer;
+}
+
+.message-row__author:hover {
+  text-decoration: underline;
+}
+
+/* The sender's photo opens their profile window. */
+.message-row__avatar-button {
+  display: grid;
+  flex: none;
+  align-self: flex-end;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: none;
+  cursor: pointer;
 }
 
 .message-row__bubble {
@@ -1113,6 +1153,12 @@
   display: grid;
   gap: 0.5rem;
   padding-block-start: 0.75rem;
+}
+
+.group-create__hint {
+  color: var(--text-muted);
+  font-size: 0.875rem;
+  text-align: center;
 }
 
 .group-create__error,
