@@ -4,8 +4,13 @@ import { getFriends } from './friends-api'
 import { getChatPresence } from './messenger-api'
 import type { MessengerSocket } from './messenger-socket'
 
+/** Who is online among your friends or the people in your chats, kept current by the socket. */
 export function useChatPresence(scope: 'chats' | 'friends' = 'chats') {
-  const socket = useOutletContext<MessengerSocket>()
+  return usePresence(useOutletContext<MessengerSocket>(), scope)
+}
+
+/** The same with the socket handed in: the messenger's pages get it inside their own context. */
+export function usePresence(socket: MessengerSocket, scope: 'chats' | 'friends' = 'chats') {
   const [presence, setPresence] = useState(() => new Map<string, boolean>())
 
   useEffect(() => {

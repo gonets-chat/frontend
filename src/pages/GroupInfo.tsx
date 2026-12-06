@@ -11,7 +11,7 @@ type Role = NonNullable<ChatSummary['members'][number]['role']>
 const roleLabels: Record<Role, string> = { owner: 'Владелец', admin: 'Админ', member: '' }
 
 /** Who is in a group, with what the viewer is allowed to do about it. */
-export function GroupInfo({ chat, onClose }: { chat: ChatSummary; onClose: () => void }) {
+export function GroupInfo({ chat, onlineIds, onClose }: { chat: ChatSummary; onlineIds: Set<string>; onClose: () => void }) {
   const navigate = useNavigate()
   const revalidator = useRevalidator()
   const [view, setView] = useState<'info' | 'add' | 'leave'>('info')
@@ -120,13 +120,14 @@ export function GroupInfo({ chat, onClose }: { chat: ChatSummary; onClose: () =>
             <ul className="group-info__members m-0 list-none p-0" role="list">
               {chat.members.map((member) => (
                 <li key={member.user_id} className="group-info__member">
-                  <ChatAvatar name={personName(member.user)} src={member.user.avatar_url} />
+                  <ChatAvatar name={personName(member.user)} src={member.user.avatar_url} online={onlineIds.has(member.user_id)} />
                   <span className="min-w-0 flex-1">
                     <span className="block truncate font-semibold">
                       {personName(member.user)}{member.user_id === chat.currentUserId ? ' (вы)' : ''}
                     </span>
                     <span className="group-info__role block truncate">
                       {member.role && roleLabels[member.role] ? roleLabels[member.role] : `@${member.user.username}`}
+                      {onlineIds.has(member.user_id) && <span className="group-info__online"> · в сети</span>}
                     </span>
                   </span>
                   {canRemove(member.role, member.user_id) && (

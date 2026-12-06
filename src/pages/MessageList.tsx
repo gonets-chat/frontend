@@ -64,10 +64,12 @@ interface MessageListProps {
   members: Map<string, Person>
   group: boolean
   userId: string | undefined
+  /** Members online now, for the dot on the senders' photos in a group. */
+  onlineIds: Set<string>
   handlers: MessageHandlers
 }
 
-export const MessageList = memo(function MessageList({ messages, unreadDivider, peerReadThrough, members, group, userId, handlers }: MessageListProps) {
+export const MessageList = memo(function MessageList({ messages, unreadDivider, peerReadThrough, members, group, userId, onlineIds, handlers }: MessageListProps) {
   const touchPress = useRef<{ timer: number; x: number; y: number } | undefined>(undefined)
   // A long touch opens the actions menu. One object for every render, so the rows can skip re-rendering.
   const [press] = useState<TouchPress>(() => {
@@ -120,6 +122,7 @@ export const MessageList = memo(function MessageList({ messages, unreadDivider, 
                   showAuthor={group && !outgoing && !joinedBefore}
                   read={message.is_read || !!peerReadThrough && message.id <= peerReadThrough}
                   member={members.get(message.sender_id)}
+                  online={group && onlineIds.has(message.sender_id)}
                   replyAuthor={message.reply ? replyAuthorName(message.reply.sender_id, userId, members) : undefined}
                   press={press}
                   handlers={handlers}
@@ -147,12 +150,13 @@ interface MessageRowProps {
   showAuthor: boolean
   read: boolean
   member: Person | undefined
+  online: boolean
   replyAuthor: string | undefined
   press: TouchPress
   handlers: MessageHandlers
 }
 
-const MessageRow = memo(function MessageRow({ message, outgoing, joinedBefore, joinedAfter, showAuthor, read, member, replyAuthor, press, handlers }: MessageRowProps) {
+const MessageRow = memo(function MessageRow({ message, outgoing, joinedBefore, joinedAfter, showAuthor, read, member, online, replyAuthor, press, handlers }: MessageRowProps) {
   const author = member ? personName(member) : 'Участник'
   const openProfile = () => member && handlers.openProfile(member)
 
@@ -183,7 +187,7 @@ const MessageRow = memo(function MessageRow({ message, outgoing, joinedBefore, j
           aria-label={`Профиль: ${author}`}
           onClick={openProfile}
         >
-          <ChatAvatar className="message-row__avatar" name={author} src={member?.avatar_url} />
+          <ChatAvatar className="message-row__avatar" name={author} src={member?.avatar_url} online={online} />
         </button>
       )}
       <div className="message-row__content min-w-0">
