@@ -10,5 +10,5 @@ export const settingsSections: Section[] = [
   { id: 'security', title: 'Безопасность', hint: 'Почта и пароль', icon: Lock, Component: SecuritySection },
   { id: 'notifications', title: 'Уведомления', hint: 'Сообщения и звук', icon: Bell, Component: NotificationsSection },
   { id: 'appearance', title: 'Оформление', hint: 'Тема, цвет, фон', icon: Palette, Component: AppearanceSection },
-  { id: 'interface', title: 'Меню и эффекты', hint: 'Вид меню, лёгкий режим', icon: Gauge, Component: InterfaceSection },
+  { id: 'interface', title: 'Эффекты', hint: 'Лёгкий режим для слабых устройств', icon: Gauge, Component: InterfaceSection },
 ]

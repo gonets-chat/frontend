@@ -12,7 +12,7 @@
 
 @media (width < 42rem) {
   /* 1. Density: 8 px page margins, smaller radii and paddings, smaller headings. */
-  .app-shell {
+  :root .app-shell {
     --app-inset: 0.5rem;
     --app-panel-inset: 0px;
     --app-panel-gap: 0.5rem;
@@ -217,6 +217,8 @@
   }
 
   .app-shell .app-account__trigger {
+    justify-content: center;
+    gap: 0;
     width: 2.5rem;
     min-width: 0;
     min-height: 2.5rem;
@@ -230,6 +232,105 @@
 
   .app-shell .app-account__gear {
     display: block;
+  }
+
+  /* A post with its comments takes the whole screen, as VK opens one: a bar to go back on top,
+     the post without a frame, its comments, and the comment field held at the bottom. */
+  .app-shell .post-window .lg-modal-card.lg-dialog-card.lg-glass {
+    width: 100%;
+    height: 100%;
+    max-height: none;
+    border-radius: 0;
+    background: var(--background, var(--field));
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+    box-shadow: none;
+  }
+
+  .app-shell .post-window .lg-modal-body {
+    padding: 0;
+  }
+
+  .app-shell .post-window__post {
+    --post-padding: 0.75rem;
+    display: flex;
+    flex-direction: column;
+    min-height: 100%;
+    gap: 0.625rem;
+    padding: 0 var(--post-padding);
+    border: 0;
+    border-radius: 0;
+    background: none;
+    overflow: visible;
+  }
+
+  .app-shell .post-window__bar {
+    position: sticky;
+    z-index: 2;
+    top: 0;
+    display: flex;
+    align-items: center;
+    gap: 0.25rem;
+    min-height: 3rem;
+    margin-inline: calc(-1 * var(--post-padding));
+    padding: env(safe-area-inset-top, 0px) 0.25rem 0;
+    border-block-end: 1px solid var(--line);
+    background: var(--background, var(--field));
+  }
+
+  .app-shell .post-window__back {
+    display: grid;
+    width: 2.75rem;
+    height: 2.75rem;
+    place-items: center;
+    padding: 0;
+    border: 0;
+    border-radius: 50%;
+    background: none;
+    color: var(--text-strong);
+    cursor: pointer;
+  }
+
+  .app-shell .post-window__title {
+    font-size: 1.0625rem;
+    font-weight: 650;
+  }
+
+  /* The author row stays; its close cross gives way to the back bar. */
+  .app-shell .post-window__top .lg-button {
+    display: none;
+  }
+
+  /* The comments fill what's left, so the field sits at the bottom even under a few of them. */
+  .app-shell .post-window__post .home__comments {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    gap: 0.75rem;
+  }
+
+  .app-shell .post-window__post .home__reply {
+    margin-block-start: auto;
+  }
+
+  .app-shell .post-window__post .home__reply {
+    position: sticky;
+    z-index: 2;
+    bottom: 0;
+    margin-inline: calc(-1 * var(--post-padding));
+    padding: 0.5rem var(--post-padding) calc(0.5rem + env(safe-area-inset-bottom, 0px));
+    border-radius: 0;
+    border-block-start: 1px solid var(--line);
+    background: var(--background, var(--field));
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+    box-shadow: none;
+  }
+
+  .app-shell .post-window__post .home__reply-form {
+    padding: 0.25rem 0.375rem;
+    border-radius: 1.375rem;
+    background: color-mix(in srgb, var(--text-strong) 7%, transparent);
   }
 
   /* Settings: three themes and three wallpapers a row, smaller. */

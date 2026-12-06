@@ -3,13 +3,14 @@ import { Glass } from 'glisse'
 import './page-skeleton.css'
 
 /** A grey placeholder in the shape of what's coming: a line of text, a photo, a button. */
-function Bone({ width = '100%', height = '0.875rem', round = false, style }: {
+function Bone({ width = '100%', height = '0.875rem', round = false, style, className = '' }: {
   width?: string
   height?: string
   round?: boolean
   style?: CSSProperties
+  className?: string
 }) {
-  return <span className="skeleton" data-round={round || undefined} style={{ width, height, ...style }} />
+  return <span className={`skeleton ${className}`} data-round={round || undefined} style={{ width, height, ...style }} />
 }
 
 function Avatar({ size = '2.75rem' }: { size?: string }) {
@@ -117,10 +118,12 @@ function Communities() {
       <Glass variant="regular" className="skeleton-card skeleton-stack skeleton-narrow">
         <Bone width="40%" height="1.25rem" />
         <Bone height="2.5rem" round />
-        <div className="skeleton-grid">
-          {[0, 1, 2, 3, 4, 5].map((index) => <Row key={index} wide="65%" narrow="45%" />)}
-        </div>
       </Glass>
+      <div className="skeleton-grid skeleton-narrow">
+        {[0, 1, 2, 3, 4, 5].map((index) => (
+          <Glass key={index} variant="regular" className="skeleton-card skeleton-row"><Avatar /><div className="skeleton-lines"><Bone width="55%" /><Bone width="35%" height="0.75rem" /></div></Glass>
+        ))}
+      </div>
     </div>
   )
 }
@@ -129,9 +132,9 @@ function Profile() {
   return (
     <div className="profile skeleton-page">
       <Glass variant="regular" className="skeleton-card skeleton-profile">
-        <Bone height="8rem" style={{ borderRadius: '1rem' }} />
+        <Bone className="skeleton-profile__cover" height="8rem" style={{ borderRadius: '1rem' }} />
         <div className="skeleton-row skeleton-profile__identity">
-          <Avatar size="6rem" />
+          <Bone className="skeleton-profile__avatar" width="6rem" height="6rem" round />
           <div className="skeleton-lines"><Bone width="45%" height="1.375rem" /><Bone width="30%" height="0.75rem" /></div>
         </div>
       </Glass>

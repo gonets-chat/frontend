@@ -3,7 +3,7 @@
   <head>
     <meta charset="UTF-8" />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, interactive-widget=resizes-content" />
     <meta name="color-scheme" content="light dark" />
     <script>
       try {
@@ -18,8 +18,9 @@
         }
         const opacity = Number(localStorage.getItem('gonets-wallpaper-opacity'))
         if (opacity >= 20 && opacity <= 100) document.documentElement.style.setProperty('--wallpaper-opacity', String(opacity / 100))
-        // Menu style and light effects for slow devices.
-        if (localStorage.getItem('gonets-nav') === 'list') document.documentElement.dataset.nav = 'list'
+        // The list-style menu is gone: forget a choice saved for it.
+        localStorage.removeItem('gonets-nav')
+        // Light effects for slow devices.
         // Phones: no bending glass at all, and lighter glass (performance.css). It costs most there.
         if (matchMedia('(pointer: coarse)').matches) {
           document.documentElement.dataset.device = 'touch'

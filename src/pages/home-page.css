@@ -468,6 +468,11 @@
   --lg-scrim: rgb(0 0 0 / 0.62);
 }
 
+/* The back bar is the phone's (mobile.css); on a computer the window is a card with a close button. */
+.post-window__bar {
+  display: none;
+}
+
 /* No bar over the window: the close button sits in the post's own top row. */
 .post-window__top {
   display: flex;

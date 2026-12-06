@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import type { FormEvent, MouseEvent } from 'react'
 import { Link } from 'react-router'
 import { Glass, Modal, ModalClose } from 'glisse'
+import { ArrowLeft } from 'lucide-react'
 import { ChatAvatar } from '../components/ui/chat-avatar'
 import { FeedIcon } from '../components/ui/feed-icon'
 import { PhotoViewer } from '../components/ui/photo-viewer'
@@ -173,6 +174,13 @@ export function PostCard({ post, activity = {}, author, viewerId, reaction, save
       {windowOpen && (
         <Modal open onOpenChange={(open) => { if (!open) closeWindow() }} aria-label="Публикация" closeButton={false} size="md" className="post-window">
           <article ref={windowPost} tabIndex={-1} className="home__post post-window__post">
+            {/* On a phone the window takes the whole screen, with a bar to go back, as VK opens a post. */}
+            <div className="post-window__bar">
+              <button className="post-window__back" type="button" aria-label="Назад" onClick={closeWindow}>
+                <ArrowLeft size={22} aria-hidden="true" />
+              </button>
+              <span className="post-window__title">Запись</span>
+            </div>
             <div className="post-window__top">
               {authorHeader}
               <ModalClose aria-label="Закрыть" />
