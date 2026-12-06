@@ -87,7 +87,9 @@
   display: none;
 }
 
+/* Centred as the real feed is; the width is set, since a grid item with auto margins would shrink to its content. */
 .home .skeleton-columns {
+  width: 100%;
   max-width: var(--app-feed-width);
   margin-inline: var(--app-content-margin, auto);
 }
@@ -171,4 +173,35 @@
 .skeleton-profile__identity {
   margin-block-start: -2.5rem;
   padding-inline: 1rem;
+}
+
+/* On a phone the outlines follow the compact pages (mobile.css): a lower cover, a smaller photo,
+   lists edge to edge. */
+@media (width < 42rem) {
+  .skeleton-profile__cover {
+    height: 4.5rem !important;
+  }
+
+  .skeleton-profile__avatar {
+    width: 4rem !important;
+    height: 4rem !important;
+  }
+
+  .skeleton-profile__identity {
+    margin-block-start: -2rem;
+    padding-inline: 0.25rem;
+  }
+
+  .skeleton-chats {
+    padding-inline: 0;
+  }
+
+  .skeleton-grid {
+    gap: 0.5rem;
+  }
+
+  .skeleton-card {
+    padding: 0.75rem;
+    border-radius: 1rem;
+  }
 }

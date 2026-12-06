@@ -7,7 +7,7 @@ import { ChatAvatar } from '../components/ui/chat-avatar'
 import { ProfileForm, SecurityForms } from './ProfileSettings'
 import { changeAvatar, removeAvatar } from './profile-api'
 import { accents, applyAccent, applyWallpaper, applyWallpaperOpacity, readAccent, readWallpaper, readWallpaperOpacity, wallpaperOpacityRange, wallpapers } from '../components/ui/appearance'
-import { applyEffects, applyNavStyle, navStyles, readEffects, readNavStyle } from '../components/ui/display'
+import { applyEffects, readEffects } from '../components/ui/display'
 import { applyTheme, readTheme, themes } from '../components/ui/theme'
 import type { Theme } from '../components/ui/theme'
 import './settings-page.css'
@@ -202,30 +202,10 @@ export function AppearanceSection() {
 }
 
 export function InterfaceSection() {
-  const [navStyle, setNavStyle] = useState(readNavStyle)
   const [lightEffects, setLightEffects] = useState(() => readEffects() === 'light')
 
   return (
     <>
-    <Glass variant="regular" role="region" className="settings__card" aria-labelledby="settings-nav">
-      <h2 id="settings-nav" className="settings__heading">Меню</h2>
-      <div className="settings__themes" role="radiogroup" aria-labelledby="settings-nav">
-        {navStyles.map(({ value, label }) => (
-          <label key={value} className="settings__theme">
-            <input
-              className="sr-only"
-              type="radio"
-              name="nav"
-              value={value}
-              checked={navStyle === value}
-              onChange={() => setNavStyle(applyNavStyle(value))}
-            />
-            <span>{label}</span>
-          </label>
-        ))}
-      </div>
-    </Glass>
-
     <Glass variant="regular" role="region" className="settings__card" aria-labelledby="settings-effects">
       <h2 id="settings-effects" className="settings__heading">Производительность</h2>
       <label className="settings__row settings__row--switch">

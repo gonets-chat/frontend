@@ -1,5 +1,5 @@
 import { useEffect, useEffectEvent, useState } from 'react'
-import { Outlet, useLocation, useMatch, useNavigate, useNavigation } from 'react-router'
+import { Outlet, useLocation, useNavigate, useNavigation } from 'react-router'
 import { Button } from 'glisse'
 import { Settings } from 'lucide-react'
 import { LiquidGlassNavbar } from './components/ui/liquid-glass-navbar'
@@ -35,7 +35,10 @@ function App() {
   const navigate = useNavigate()
   // On phones the account button, a gear to the settings, shows only on your own profile:
   // the settings themselves open with your account at the top.
-  const ownProfile = useMatch('/profile') !== null
+  // The page being opened counts already, so the gear doesn't linger over another page's outline.
+  const { pathname } = useLocation()
+  const pendingPath = useNavigation().location?.pathname
+  const ownProfile = (pendingPath ?? pathname) === '/profile'
   const unread = useUnreadCount(socket)
   const slowPage = useSlowPage()
   useMessageNotifications(socket)

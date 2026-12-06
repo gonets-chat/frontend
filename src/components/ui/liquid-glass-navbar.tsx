@@ -1,6 +1,5 @@
 import { NavLink, useLocation, useNavigation } from 'react-router'
 import { Glass } from 'glisse'
-import { useNarrowScreen, useNavStyle } from './display'
 import './liquid-glass-navbar.css'
 
 const links = [
@@ -31,14 +30,6 @@ const links = [
   },
 ]
 
-function Icon({ path, className }: { path: string; className?: string }) {
-  return (
-    <svg className={className} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.65" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-      <path d={path} />
-    </svg>
-  )
-}
-
 /** Which item to light: the page being opened if one is on its way, else the page on screen.
     The link lights at the click, not once a far server has answered. */
 function useSelected() {
@@ -47,9 +38,6 @@ function useSelected() {
   const target = navigation.location?.pathname ?? pathname
   return (to: string) => to === '/' ? target === '/' : target === to || target.startsWith(to + '/')
 }
-
-// A VK-style menu: a plain list of icon and name down the left, no panel around it.
-const listOrder = ['/profile', '/', '/messenger', '/friends', '/communities']
 
 /** The unread count beside "Messenger", as in VK; hidden when there is nothing unread. */
 function UnreadBadge({ count }: { count: number }) {
@@ -62,33 +50,8 @@ function UnreadBadge({ count }: { count: number }) {
   )
 }
 
-function ListMenu({ unread }: { unread: number }) {
-  const selected = useSelected()
-  return (
-    <nav className="vk-menu" aria-label="Основная навигация">
-      <ul className="vk-menu__items m-0 list-none p-0" role="list">
-        {listOrder.map((to) => links.find((link) => link.to === to)!).map(({ to, label, icon }) => (
-          <li key={to}>
-            <NavLink className="vk-menu__link" to={to} end={to === '/'} data-selected={selected(to) || undefined}>
-              <Icon className="vk-menu__icon" path={icon} />
-              <span>{label}</span>
-              {to === '/messenger' && <UnreadBadge count={unread} />}
-            </NavLink>
-          </li>
-        ))}
-      </ul>
-    </nav>
-  )
-}
-
+/** The glass menu: down the left on a computer, along the bottom on a phone. */
 export function LiquidGlassNavbar({ unread = 0 }: { unread?: number }) {
-  const style = useNavStyle()
-  const narrow = useNarrowScreen()
-  // Phones keep the bottom bar in either style: a list down the left doesn't fit there.
-  return style === 'list' && !narrow ? <ListMenu unread={unread} /> : <CompactMenu unread={unread} />
-}
-
-function CompactMenu({ unread }: { unread: number }) {
   const selected = useSelected()
   return (
     <Glass variant="regular" className="liquid-nav-glass">
