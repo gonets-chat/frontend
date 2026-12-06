@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import type { ReactNode } from 'react'
 import { Inbox, Search, Send } from 'lucide-react'
-import { Link, useFetcher, useLoaderData, useNavigate, useRevalidator, useSearchParams } from 'react-router'
+import { Link, useFetcher, useLoaderData, useNavigate, useNavigation, useRevalidator, useSearchParams } from 'react-router'
 import { Checkbox, Glass, SegmentedControl, Select } from 'glisse'
 import { ListSearch } from './ChatListPage'
 import { normalizeSearch, personName } from './messenger-api'
@@ -23,7 +23,10 @@ const sectionTitles = { contacts: 'Мои друзья', online: 'Онлайн',
 export function FriendsPage() {
   const { friends, incoming, outgoing } = useLoaderData<typeof loadFriends>()
   const [params] = useSearchParams()
-  const view = params.get('view')
+  const navigation = useNavigation()
+  // A tab on its way counts as chosen already: the tabs answer the click, not the network.
+  const pending = navigation.location?.pathname === '/friends' ? new URLSearchParams(navigation.location.search) : undefined
+  const view = (pending ?? params).get('view')
   const section = view === 'discover' || view === 'online' || view === 'requests' ? view : 'contacts'
   const navigate = useNavigate()
   const [queries, setQueries] = useState({ contacts: '', online: '', discover: '', requests: '' })

@@ -53,7 +53,7 @@
 }
 
 .app-main:not(:has(> .messenger)),
-.app-main:has(.conversation) {
+.app-main:has(:is(.conversation, .skeleton-conversation)) {
   align-self: stretch;
   height: auto;
   margin-block: calc(-1 * var(--app-inset)) calc(-1 * var(--app-bottom-inset));
@@ -66,7 +66,7 @@
   scroll-padding-block: var(--app-scroll-top) var(--app-scroll-bottom);
 }
 
-.app-main:has(.conversation) {
+.app-main:has(:is(.conversation, .skeleton-conversation)) {
   isolation: isolate;
   overflow: hidden;
 }
@@ -130,8 +130,13 @@
     width: min(100%, 29rem);
   }
 
+  /* Inside a chat the screen is the chat's, as in Telegram: the tab bar comes back once you leave it. */
+  .app-shell:has(:is(.conversation, .skeleton-conversation)) .app-navigation {
+    display: none;
+  }
+
   .app-main:not(:has(> .messenger)),
-  .app-main:has(.conversation) {
+  .app-main:has(:is(.conversation, .skeleton-conversation)) {
     grid-row: 1 / -1;
   }
 
@@ -145,7 +150,7 @@
     --app-scroll-top: calc(var(--app-inset) + var(--app-mobile-account-height) + var(--app-mobile-gap));
   }
 
-  .app-main:has(.conversation) {
+  .app-main:has(:is(.conversation, .skeleton-conversation)) {
     width: auto;
     margin-inline: calc(-1 * var(--app-inset));
   }

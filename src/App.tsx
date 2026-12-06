@@ -1,13 +1,33 @@
 import { useEffect, useEffectEvent, useState } from 'react'
-import { Outlet, useMatch, useNavigate } from 'react-router'
+import { Outlet, useLocation, useMatch, useNavigate, useNavigation } from 'react-router'
 import { Button } from 'glisse'
 import { LiquidGlassNavbar } from './components/ui/liquid-glass-navbar'
 import { useAccount } from './app/use-account-name'
 import { useMessageNotifications } from './app/use-message-notifications'
 import { useUnreadCount } from './app/use-unread-count'
 import { ChatAvatar } from './components/ui/chat-avatar'
+import { PageSkeleton } from './components/ui/page-skeleton'
 import { createMessengerSocket } from './pages/messenger-socket'
 import './App.css'
+
+/** The page being opened, once it has taken longer than a blink: then its grey outline takes the
+    screen until the data comes. Pages read from the cache open before that, with no outline. */
+function useSlowPage() {
+  const { pathname } = useLocation()
+  const navigation = useNavigation()
+  const target = navigation.state === 'loading' && navigation.location && navigation.location.pathname !== pathname
+    ? navigation.location.pathname
+    : undefined
+  const [slow, setSlow] = useState<string>()
+
+  useEffect(() => {
+    if (!target) return
+    const timer = window.setTimeout(() => setSlow(target), 150)
+    return () => window.clearTimeout(timer)
+  }, [target])
+
+  return target && slow === target ? target : undefined
+}
 
 function App() {
   const [socket] = useState(createMessengerSocket)
@@ -17,6 +37,7 @@ function App() {
   const settingsMatch = useMatch('/settings/*')
   const ownProfile = profileMatch !== null || settingsMatch !== null
   const unread = useUnreadCount(socket)
+  const slowPage = useSlowPage()
   useMessageNotifications(socket)
 
   // The unread number leads the tab's title, as in VK, so it shows while the tab is in the background.
@@ -38,8 +59,8 @@ function App() {
       <div className="app-navigation">
         <LiquidGlassNavbar unread={unread} />
       </div>
-      <main className="app-main">
-        <Outlet context={socket} />
+      <main className="app-main" aria-busy={Boolean(slowPage)}>
+        {slowPage ? <PageSkeleton path={slowPage} /> : <Outlet context={socket} />}
       </main>
       <AccountMenu />
     </div>
@@ -62,6 +83,21 @@ function AccountMenu() {
       >
         <span className="app-account__name" title={name}>{name}</span>
       </Button>
+    </div>
+  )
+}
+
+/** The first screen while the app checks the session and reads the page: the menu and the page's outline. */
+export function AppSkeleton() {
+  const { pathname } = useLocation()
+  return (
+    <div className="app-shell">
+      <div className="app-navigation">
+        <LiquidGlassNavbar />
+      </div>
+      <main className="app-main" aria-busy="true">
+        <PageSkeleton path={pathname} />
+      </main>
     </div>
   )
 }

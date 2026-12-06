@@ -4,7 +4,7 @@ import '../../pages/profile-page.css'
 
 export function ProfileHeader({ name, detail, avatar, actions, children, glass = false }: {
   name: string
-  detail?: string
+  detail?: ReactNode
   avatar: ReactNode
   actions: ReactNode
   children?: ReactNode
@@ -18,7 +18,7 @@ export function ProfileHeader({ name, detail, avatar, actions, children, glass =
         {avatar}
         <div className="profile__name min-w-0">
           <h1 id="profile-name" className="m-0 wrap-anywhere">{name}</h1>
-          {detail && <p className="profile__username m-0 wrap-anywhere">{detail}</p>}
+          {detail && <div className="profile__username m-0 wrap-anywhere">{detail}</div>}
         </div>
         {actions}
       </div>
