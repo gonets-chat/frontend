@@ -1,4 +1,4 @@
-import { NavLink } from 'react-router'
+import { NavLink, useLocation, useNavigation } from 'react-router'
 import { Glass } from 'glisse'
 import { useNarrowScreen, useNavStyle } from './display'
 import './liquid-glass-navbar.css'
@@ -39,6 +39,15 @@ function Icon({ path, className }: { path: string; className?: string }) {
   )
 }
 
+/** Which item to light: the page being opened if one is on its way, else the page on screen.
+    The link lights at the click, not once a far server has answered. */
+function useSelected() {
+  const { pathname } = useLocation()
+  const navigation = useNavigation()
+  const target = navigation.location?.pathname ?? pathname
+  return (to: string) => to === '/' ? target === '/' : target === to || target.startsWith(to + '/')
+}
+
 // A VK-style menu: a plain list of icon and name down the left, no panel around it.
 const listOrder = ['/profile', '/', '/messenger', '/friends', '/communities']
 
@@ -54,12 +63,13 @@ function UnreadBadge({ count }: { count: number }) {
 }
 
 function ListMenu({ unread }: { unread: number }) {
+  const selected = useSelected()
   return (
     <nav className="vk-menu" aria-label="Основная навигация">
       <ul className="vk-menu__items m-0 list-none p-0" role="list">
         {listOrder.map((to) => links.find((link) => link.to === to)!).map(({ to, label, icon }) => (
           <li key={to}>
-            <NavLink className="vk-menu__link" to={to} end={to === '/'}>
+            <NavLink className="vk-menu__link" to={to} end={to === '/'} data-selected={selected(to) || undefined}>
               <Icon className="vk-menu__icon" path={icon} />
               <span>{label}</span>
               {to === '/messenger' && <UnreadBadge count={unread} />}
@@ -79,6 +89,7 @@ export function LiquidGlassNavbar({ unread = 0 }: { unread?: number }) {
 }
 
 function CompactMenu({ unread }: { unread: number }) {
+  const selected = useSelected()
   return (
     <Glass variant="regular" className="liquid-nav-glass">
       <nav
@@ -91,6 +102,7 @@ function CompactMenu({ unread }: { unread: number }) {
             className="liquid-nav__link"
             to={to}
             end={to === '/'}
+            data-selected={selected(to) || undefined}
           >
             <svg
               aria-hidden="true"

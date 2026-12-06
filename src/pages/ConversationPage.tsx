@@ -42,7 +42,8 @@ function isPhoto(message: ChatMessage) {
   return Boolean(message.attachment?.media_type.startsWith('image/'))
 }
 
-/** Index runs of grouped messages; a run of three or more is drawn as one bubble. Photos stand alone. */
+/** Index runs of grouped messages. Each message keeps a bubble of its own, as in Telegram:
+    the ones in a run sit close, with smaller corners on the sender's side. Photos stand alone. */
 function messageRuns(messages: ChatMessage[], unreadDivider?: string) {
   const runs: number[][] = []
   messages.forEach((message, index) => {
@@ -634,11 +635,7 @@ function Conversation({ chat, history }: Awaited<ReturnType<typeof loadConversat
             return (
               <Fragment key={first.id}>
                 {first.id === unreadDivider && <li className="conversation__unread-divider">Непрочитанные сообщения</li>}
-                {run.length >= 3 ? (
-                  <li className="message-group" data-direction={first.sender_id === userId ? 'outgoing' : 'incoming'}>
-                    <ol className="message-group__items m-0 list-none p-0" role="list">{run.map(renderMessage)}</ol>
-                  </li>
-                ) : run.map(renderMessage)}
+                {run.map(renderMessage)}
               </Fragment>
             )
           })}

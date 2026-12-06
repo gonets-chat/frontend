@@ -40,19 +40,19 @@
       scale 200ms ease;
   }
 
-  .liquid-nav:has(.liquid-nav__link:nth-of-type(2)[aria-current='page']) {
+  .liquid-nav:has(.liquid-nav__link:nth-of-type(2)[data-selected]) {
     --nav-active-index: 1;
   }
 
-  .liquid-nav:has(.liquid-nav__link:nth-of-type(3)[aria-current='page']) {
+  .liquid-nav:has(.liquid-nav__link:nth-of-type(3)[data-selected]) {
     --nav-active-index: 2;
   }
 
-  .liquid-nav:has(.liquid-nav__link:nth-of-type(5)[aria-current='page']) {
+  .liquid-nav:has(.liquid-nav__link:nth-of-type(5)[data-selected]) {
     --nav-active-index: 4;
   }
 
-  .liquid-nav:has(.liquid-nav__link:nth-of-type(4)[aria-current='page']) {
+  .liquid-nav:has(.liquid-nav__link:nth-of-type(4)[data-selected]) {
     --nav-active-index: 3;
   }
 
@@ -89,7 +89,7 @@
     color: var(--text-strong);
   }
 
-  .liquid-nav__link[aria-current='page'] {
+  .liquid-nav__link[data-selected] {
     --nav-focus-color: var(--navigation-active-foreground, var(--accent));
     color: var(--navigation-active-foreground, var(--text-strong));
   }
@@ -123,7 +123,7 @@
         0 2px 6px -4px var(--glass-depth);
     }
 
-    .liquid-nav:not(:has([aria-current='page']))::before {
+    .liquid-nav:not(:has([data-selected]))::before {
       opacity: 0;
     }
 
@@ -138,11 +138,11 @@
       letter-spacing: 0;
     }
 
-    .liquid-nav__link[aria-current='page'] {
+    .liquid-nav__link[data-selected] {
       color: var(--navigation-active-foreground, var(--accent));
     }
 
-    .liquid-nav__link[aria-current='page'] .liquid-nav__icon {
+    .liquid-nav__link[data-selected] .liquid-nav__icon {
       stroke-width: 2.15;
     }
   }
@@ -159,7 +159,7 @@
   }
 
   @media (forced-colors: active) {
-    .liquid-nav__link[aria-current='page'] {
+    .liquid-nav__link[data-selected] {
       border: 1px solid Highlight;
     }
   }
@@ -209,7 +209,7 @@
   background: color-mix(in srgb, var(--text-strong) 7%, transparent);
 }
 
-.vk-menu__link[aria-current='page'] {
+.vk-menu__link[data-selected] {
   background: color-mix(in srgb, var(--text-strong) 10%, transparent);
   font-weight: 650;
 }

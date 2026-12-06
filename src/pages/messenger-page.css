@@ -450,7 +450,7 @@
 }
 
 .message-row[data-joined-before] {
-  --message-row-spacing: 0.1875rem;
+  --message-row-spacing: 0.125rem;
 }
 
 .message-row[data-direction='incoming'][data-joined-after] {
@@ -909,7 +909,8 @@
 @media (width < 42rem) {
   .conversation {
     --chat-inline-start: var(--app-inset);
-    --chat-bottom-inset: var(--app-mobile-footer-inset);
+    /* No tab bar under a chat on a phone: the message field sits at the bottom edge. */
+    --chat-bottom-inset: calc(var(--app-bottom-inset) + 0.25rem);
   }
 }
 
@@ -934,53 +935,6 @@
 
 /* Three or more messages in a row read as one bubble: every row takes the width
    of the widest, with no gaps, inner corners or seams between them. */
-.message-group {
-  display: grid;
-  width: fit-content;
-  max-width: min(94%, 31rem);
-  align-self: flex-start;
-}
-
-.message-group[data-direction='outgoing'] {
-  align-self: flex-end;
-}
-
-.message-group__items {
-  display: grid;
-  filter: drop-shadow(0 1px 1px var(--glass-depth));
-}
-
-.message-group .message-row {
-  max-width: none;
-}
-
-.message-group .message-row__content {
-  flex: 1;
-}
-
-.message-group .message-row__bubble {
-  --bubble-fill: var(--surface);
-  box-shadow: none;
-}
-
-.message-group[data-direction='outgoing'] .message-row__bubble {
-  --bubble-fill: var(--outgoing);
-}
-
-.message-group .message-group__items > :not(:first-child) .message-row__bubble {
-  /* Covers the hairline that antialiasing leaves where two parts meet on a fractional pixel. */
-  box-shadow: 0 -1px 0 var(--bubble-fill);
-  padding-block-start: 0.125rem;
-  border-start-start-radius: 0;
-  border-start-end-radius: 0;
-}
-
-.message-group .message-group__items > :not(:last-child) .message-row__bubble {
-  padding-block-end: 0.125rem;
-  border-end-start-radius: 0;
-  border-end-end-radius: 0;
-}
-
 /* Replying and forwarding. */
 .message-row__forwarded,
 .message-row__quote {

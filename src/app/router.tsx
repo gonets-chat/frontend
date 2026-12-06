@@ -1,5 +1,6 @@
 import { createBrowserRouter } from 'react-router'
-import App from '../App.tsx'
+import type { ShouldRevalidateFunctionArgs } from 'react-router'
+import App, { AppSkeleton } from '../App.tsx'
 import { HomeErrorPage, HomePage } from '../pages/HomePage.tsx'
 import { loadHome } from '../pages/home-feed'
 import { ChatListPage, MessengerErrorPage, MessengerLayout, NewChatPage } from '../pages/ChatListPage.tsx'
@@ -20,6 +21,24 @@ import { createDirectChat, loadChats, loadConversation, loadUsers } from '../pag
 import { redirectSignedIn, requireSession, signOut } from './session'
 import { onCacheRefreshed } from './loader-cache'
 
+/** The session is checked when the app opens and after a form is sent. Not on every move between
+    pages or tabs: that was a trip to the server each time, and any API call that finds the session
+    gone refreshes it or leads to the sign-in page anyway. */
+function checkSessionAgain({ formMethod, defaultShouldRevalidate }: ShouldRevalidateFunctionArgs) {
+  return Boolean(formMethod) && defaultShouldRevalidate
+}
+
+/** The tabs of "Друзья" are views of one list, so moving between them reads nothing again. */
+function readFriendsAgain({ currentUrl, nextUrl, formMethod, defaultShouldRevalidate }: ShouldRevalidateFunctionArgs) {
+  if (formMethod || currentUrl.pathname !== nextUrl.pathname) return defaultShouldRevalidate
+  const current = new URLSearchParams(currentUrl.search)
+  const next = new URLSearchParams(nextUrl.search)
+  if (current.get('view') === next.get('view')) return defaultShouldRevalidate
+  current.delete('view')
+  next.delete('view')
+  return current.toString() !== next.toString() && defaultShouldRevalidate
+}
+
 export const router = createBrowserRouter([
   {
     Component: AuthLayout,
@@ -34,11 +53,12 @@ export const router = createBrowserRouter([
     path: '/',
     Component: App,
     loader: requireSession,
+    shouldRevalidate: checkSessionAgain,
     action: signOut,
-    HydrateFallback: () => null,
+    HydrateFallback: AppSkeleton,
     children: [
       { index: true, Component: HomePage, loader: loadHome, ErrorBoundary: HomeErrorPage },
-      { path: 'friends', Component: FriendsPage, loader: loadFriends, action: changeFriendship, ErrorBoundary: FriendsErrorPage },
+      { path: 'friends', Component: FriendsPage, loader: loadFriends, shouldRevalidate: readFriendsAgain, action: changeFriendship, ErrorBoundary: FriendsErrorPage },
       { path: 'friends/:userId', Component: ProfilePage, loader: loadProfile, ErrorBoundary: ProfileErrorPage },
       { path: 'profile', Component: ProfilePage, loader: loadProfile, ErrorBoundary: ProfileErrorPage },
       {
