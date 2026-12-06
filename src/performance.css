@@ -1,0 +1,52 @@
+/* Phones (data-device="touch", set in index.html) and "Упрощённые эффекты" (data-effects="light").
+   Blurring what's behind glass is the costliest thing on a phone, and it is paid again in every frame
+   for glass that moves as the page scrolls. So glass in the scrolling content becomes a solid panel of
+   the same colour, and the glass that stays put (menu, chat bar, field) keeps a lighter frost. */
+
+:root:is([data-device='touch'], [data-effects='light']) {
+  /* Panels in the content: the colour of the glass over the page's field, nothing blurred. */
+  /* Not the lens of a tab bar or segmented control: it lies over the selected label and stays clear. */
+  & .app-main .lg-glass:not(.conversation__header-glass, .conversation__bar, .lg-dialog .lg-glass, .lg-tab-lens) {
+    background-color: color-mix(in srgb, var(--field) 90%, transparent);
+    background-image: linear-gradient(var(--lg-glass), var(--lg-glass));
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+
+  /* The project's own frosted panels. */
+  & :is(.home__panel, .profile__card) {
+    background: color-mix(in srgb, var(--field) 92%, transparent);
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+
+  /* Glass that stays in place: the menu, the chat's bar and field, the account button, windows. */
+  & :is(.liquid-nav-glass, .conversation__header-glass, .conversation__bar, .app-account .lg-glass, .lg-dialog .lg-glass) {
+    --lg-blur: 8px;
+    --lg-saturate: 1.15;
+  }
+
+  /* A dragged switch or segment thumb doesn't frost what's under it. */
+  & .lg-segmented,
+  & .lg-switch,
+  & .lg-tab-bar {
+    --lg-thumb-frost: 0px;
+  }
+
+  /* The wallpaper is drawn once on a layer of its own, under the glass that blurs it. */
+  & :is(.app-shell, .auth-shell)::before,
+  & :is(.app-shell, .auth-shell)::after {
+    contain: strict;
+    transform: translateZ(0);
+  }
+
+  /* Long lists draw only what is on screen. Messages keep being drawn: the chat scrolls from the bottom. */
+  & :is(.home__post, .chat-list__items > li, .friends__row, .communities__card) {
+    content-visibility: auto;
+    contain-intrinsic-size: auto 5rem;
+  }
+
+  & .home__post {
+    contain-intrinsic-size: auto 14rem;
+  }
+}

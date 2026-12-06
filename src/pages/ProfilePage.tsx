@@ -67,12 +67,12 @@ export function ProfilePage() {
           <Link className="profile__button profile__button--secondary" to="/settings/profile">Редактировать профиль</Link>
         ) : (
           <div className="profile__header-actions">
-            <FriendActions userId={person.id} friendship={profile.friendship} inProfile />
             <composer.Form method="post" action="/messenger/new" aria-busy={composer.state !== 'idle'}>
-              <button className="profile__button profile__button--secondary" type="submit" name="userId" value={person.id} disabled={composer.state !== 'idle'}>
+              <button className="profile__button" type="submit" name="userId" value={person.id} disabled={composer.state !== 'idle'}>
                 <MessageCircle size={17} aria-hidden="true" />Написать
               </button>
             </composer.Form>
+            <FriendActions userId={person.id} friendship={profile.friendship} inProfile />
           </div>
         )}
       >

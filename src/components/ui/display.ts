@@ -45,7 +45,8 @@ export function applyEffects(value: Effects): Effects {
     html.dataset.glisseRefraction = 'off'
   } else {
     delete html.dataset.effects
-    delete html.dataset.glisseRefraction
+    // Phones never bend glass (see index.html), whatever this setting says.
+    if (html.dataset.device !== 'touch') delete html.dataset.glisseRefraction
   }
   save('effects', value === 'light' ? 'light' : undefined)
   return value

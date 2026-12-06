@@ -1,6 +1,7 @@
 import { useEffect, useEffectEvent, useState } from 'react'
 import { Outlet, useLocation, useMatch, useNavigate, useNavigation } from 'react-router'
 import { Button } from 'glisse'
+import { Settings } from 'lucide-react'
 import { LiquidGlassNavbar } from './components/ui/liquid-glass-navbar'
 import { useAccount } from './app/use-account-name'
 import { useMessageNotifications } from './app/use-message-notifications'
@@ -32,10 +33,9 @@ function useSlowPage() {
 function App() {
   const [socket] = useState(createMessengerSocket)
   const navigate = useNavigate()
-  // On phones the account button shows only on the profile and settings pages.
-  const profileMatch = useMatch('/profile')
-  const settingsMatch = useMatch('/settings/*')
-  const ownProfile = profileMatch !== null || settingsMatch !== null
+  // On phones the account button, a gear to the settings, shows only on your own profile:
+  // the settings themselves open with your account at the top.
+  const ownProfile = useMatch('/profile') !== null
   const unread = useUnreadCount(socket)
   const slowPage = useSlowPage()
   useMessageNotifications(socket)
@@ -79,7 +79,10 @@ function AccountMenu() {
         size="lg"
         aria-label={`Настройки, ${name}`}
         onClick={() => void navigate('/settings')}
-        icon={<ChatAvatar className="app-account__avatar" name={name} src={avatar} />}
+        icon={<>
+          <ChatAvatar className="app-account__avatar" name={name} src={avatar} />
+          <Settings className="app-account__gear" size={20} aria-hidden="true" />
+        </>}
       >
         <span className="app-account__name" title={name}>{name}</span>
       </Button>
