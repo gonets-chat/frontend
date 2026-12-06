@@ -1,0 +1,194 @@
+.admin {
+  display: grid;
+  gap: 1rem;
+  width: min(100% - 2 * var(--app-panel-inset), 60rem);
+  margin-inline: var(--app-content-margin, auto);
+}
+
+.admin__title {
+  margin: 0;
+  font-size: clamp(1.375rem, 2.6vw, 1.75rem);
+  letter-spacing: -0.02em;
+}
+
+/* Holds Glisse's SegmentedControl; on a narrow screen its five tabs scroll sideways. */
+.admin__tabs-scroll {
+  max-width: 100%;
+  overflow-x: auto;
+  justify-self: start;
+  scrollbar-width: none;
+}
+
+/* Glisse gives each segment 84px; "Комментарии" needs more. */
+.admin__tabs {
+  --lg-tab-width: 7rem;
+}
+
+/* Glisse's Glass draws the cards; their shape comes from this radius. */
+.admin__card {
+  display: grid;
+  gap: 0.75rem;
+  padding: clamp(0.875rem, 2vw, 1.25rem);
+  border-radius: 1.25rem;
+}
+
+.admin__stats {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(12rem, 1fr));
+  gap: 0.75rem;
+}
+
+.admin__stat {
+  display: grid;
+  gap: 0.25rem;
+  padding: 1rem 1.125rem;
+  border-radius: 1.25rem;
+}
+
+.admin__stat-value {
+  color: var(--text-strong);
+  font-size: 1.75rem;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.15;
+}
+
+.admin__filters {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.75rem;
+}
+
+/* Glisse's SearchField: only its width is set here. */
+.admin__search {
+  flex: 1 1 16rem;
+  max-width: none;
+}
+
+.admin__list {
+  display: grid;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.admin__row {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.75rem;
+  padding-block: 0.75rem;
+  border-top: 1px solid var(--line);
+}
+
+.admin__row[data-deleted] .admin__body {
+  opacity: 0.6;
+}
+
+.admin__avatar {
+  --chat-avatar-size: 2.5rem;
+  flex: none;
+}
+
+.admin__body {
+  display: grid;
+  flex: 1;
+  min-width: 0;
+  gap: 0.25rem;
+}
+
+.admin__line {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.375rem 0.5rem;
+}
+
+.admin__author {
+  color: var(--text-strong);
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.admin__author:hover {
+  text-decoration: underline;
+}
+
+.admin__text {
+  margin: 0;
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 4;
+  overflow-wrap: anywhere;
+  white-space: pre-line;
+}
+
+.admin__muted {
+  color: var(--text-muted);
+}
+
+.admin__small {
+  font-size: 0.8125rem;
+}
+
+.admin__badge {
+  padding: 0.0625rem 0.5rem;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--text-muted) 14%, transparent);
+  color: var(--text-muted);
+  font-size: 0.75rem;
+  font-weight: 600;
+}
+
+.admin__badge[data-tone='accent'] {
+  background: color-mix(in srgb, var(--accent) 16%, transparent);
+  color: var(--accent);
+}
+
+.admin__badge[data-tone='danger'] {
+  background: color-mix(in srgb, light-dark(#c4312b, #ff8a80) 16%, transparent);
+  color: light-dark(#c4312b, #ff8a80);
+}
+
+.admin__actions {
+  display: flex;
+  flex: none;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 0.5rem;
+}
+
+.admin__change {
+  display: grid;
+  justify-items: end;
+  gap: 0.25rem;
+}
+
+.admin__error {
+  max-width: 14rem;
+  color: light-dark(#c4312b, #ff8a80);
+  font-size: 0.75rem;
+  text-align: end;
+}
+
+.admin__pager {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.75rem;
+}
+
+@media (width < 42rem) {
+  .admin__row {
+    flex-wrap: wrap;
+  }
+
+  .admin__actions {
+    width: 100%;
+    justify-content: flex-start;
+  }
+
+  .admin__change {
+    justify-items: start;
+  }
+}
