@@ -17,6 +17,8 @@ export default defineConfig({
       '/users': api,
       '/feed': api,
       '/posts': api,
+      // The page is /admin; only what is under /admin/ is the API.
+      '^/admin/': api,
       '/ws': {
         target: api.replace(/^http/, 'ws'),
         ws: true,

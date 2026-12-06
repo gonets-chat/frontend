@@ -16,6 +16,8 @@ import { CommunityErrorPage, CommunityPage } from '../pages/CommunityPage'
 import { loadCommunity } from '../pages/community-data'
 import { CommunitiesPage } from '../pages/CommunitiesPage'
 import { loadCommunities } from '../pages/community-list'
+import { AdminErrorPage, AdminPage } from '../pages/AdminPage.tsx'
+import { changeAdmin, loadAdmin } from '../pages/admin-api'
 import { AuthLayout, LoginPage, RegisterPage } from '../pages/AuthPage.tsx'
 import { createDirectChat, loadChats, loadConversation, loadUsers } from '../pages/messenger-api'
 import { redirectSignedIn, requireSession, signOut } from './session'
@@ -68,6 +70,7 @@ export const router = createBrowserRouter([
           { path: ':section', Component: SettingsSectionPage },
         ],
       },
+      { path: 'admin', Component: AdminPage, loader: loadAdmin, action: changeAdmin, ErrorBoundary: AdminErrorPage },
       { path: 'communities', Component: CommunitiesPage, loader: loadCommunities },
       { path: 'communities/:communityId', Component: CommunityPage, loader: loadCommunity, ErrorBoundary: CommunityErrorPage },
       {
