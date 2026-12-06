@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { useNavigate, useRevalidator } from 'react-router'
+import { clearCache } from '../app/loader-cache'
 import { Button, Checkbox, Input, Modal, SearchField } from 'glisse'
 import { ChatAvatar } from '../components/ui/chat-avatar'
 import { addGroupMembers, removeGroupMember, renameGroup } from './group-api'
@@ -41,6 +42,7 @@ export function GroupInfo({ chat, onClose }: { chat: ChatSummary; onClose: () =>
     setError('')
     try {
       await task()
+      clearCache('chat')
       void revalidator.revalidate()
       after?.()
     } catch (failure) {

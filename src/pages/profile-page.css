@@ -235,3 +235,58 @@
   overflow-wrap: anywhere;
   white-space: pre-wrap;
 }
+
+/* The profile card at the top: the same layout as the profile window in a chat. */
+.profile__main {
+  display: grid;
+  gap: 1rem;
+  padding: var(--profile-padding);
+}
+
+.profile__main .profile-card__avatar {
+  --chat-avatar-size: clamp(6rem, 14vw, 8rem);
+  font-size: clamp(2.25rem, 5vw, 3rem);
+}
+
+.profile__main .profile-card__tiles {
+  max-width: 30rem;
+  width: 100%;
+  justify-self: center;
+}
+
+.profile__friendship {
+  display: flex;
+  justify-content: center;
+}
+
+.profile__add-bio {
+  color: var(--accent);
+  text-decoration: none;
+}
+
+.profile__add-bio:hover {
+  text-decoration: underline;
+}
+
+.profile__hint {
+  margin-block-start: 0.75rem;
+  color: var(--text-muted);
+}
+
+.profile-wall {
+  display: grid;
+  gap: 0.75rem;
+}
+
+.profile-wall__title {
+  padding-inline: 0.25rem;
+  font-size: 1.125rem;
+}
+
+.profile-wall__composer {
+  margin-block-end: 0;
+}
+
+.profile .home__composer textarea:focus-visible {
+  outline: none;
+}

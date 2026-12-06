@@ -1,6 +1,7 @@
 import { redirect, replace } from 'react-router'
 import type { ActionFunctionArgs, LoaderFunctionArgs } from 'react-router'
 import { refreshSession } from '../app/session'
+import { cached, clearCache } from '../app/loader-cache'
 
 export type Person = {
   id: string
@@ -54,6 +55,13 @@ export function messagePreview(message: ChatMessage | null) {
   if (message?.text) return message.text
   if (!message?.attachment) return 'Сообщений пока нет'
   return message.attachment.media_type.startsWith('image/') ? 'Фото' : message.attachment.name
+}
+
+/** Photos or other files sent in a chat, newest last; `before` pages back. */
+export function getChatMedia(chatId: string, kind: 'photo' | 'file', before?: string, signal?: AbortSignal) {
+  const query = new URLSearchParams({ kind, limit: '60' })
+  if (before) query.set('before', before)
+  return apiRequest<MessagePage>(`/chat/${encodeURIComponent(chatId)}/media?${query}`, { signal })
 }
 
 export async function sendAttachment(chatId: string, file: File, text: string, clientId: string, replyToId?: string) {
@@ -141,7 +149,7 @@ export async function apiRequest<T>(path: string, init: RequestInit) {
 }
 
 export function loadUsers({ request }: LoaderFunctionArgs) {
-  return withSession(request, () => apiRequest<Person[]>('/users', { signal: request.signal }))
+  return withSession(request, () => cached('users', request.signal, (signal) => apiRequest<Person[]>('/users', { signal })))
 }
 
 export async function withSession<T>(request: Request, run: () => Promise<T>) {
@@ -183,7 +191,7 @@ async function chatSummaries(signal: AbortSignal) {
 }
 
 export function loadChats({ request }: LoaderFunctionArgs) {
-  return withSession(request, () => chatSummaries(request.signal))
+  return withSession(request, () => cached('chats', request.signal, chatSummaries))
 }
 
 export async function getChatPresence(signal: AbortSignal) {
@@ -193,12 +201,16 @@ export async function getChatPresence(signal: AbortSignal) {
 
 export function loadConversation({ request, params }: LoaderFunctionArgs) {
   return withSession(request, async () => {
-    const { chats } = await chatSummaries(request.signal)
-    const chat = chats.find(({ id }) => id === params.chatId)
-    if (!chat) throw replace('/messenger')
-
-    const history = await getLatestMessages(chat.id, request.signal)
-    return { chat, history }
+    const found = await cached(`chat:${params.chatId}`, request.signal, async (signal) => {
+      const { chats } = await chatSummaries(signal)
+      const chat = chats.find(({ id }) => id === params.chatId)
+      return chat ? { chat, history: await getLatestMessages(chat.id, signal) } : null
+    })
+    if (!found) {
+      clearCache(`chat:${params.chatId}`)
+      throw replace('/messenger')
+    }
+    return found
   })
 }
 
@@ -217,6 +229,7 @@ export function createDirectChat({ request }: ActionFunctionArgs) {
     if (typeof userId !== 'string' || !userId) return { error: 'Выберите собеседника.' }
 
     try {
+      clearCache('chat')
       const chat = await apiRequest<Chat>('/chat/direct', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },

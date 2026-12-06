@@ -18,6 +18,7 @@ import { loadCommunities } from '../pages/community-list'
 import { AuthLayout, LoginPage, RegisterPage } from '../pages/AuthPage.tsx'
 import { createDirectChat, loadChats, loadConversation, loadUsers } from '../pages/messenger-api'
 import { redirectSignedIn, requireSession, signOut } from './session'
+import { onCacheRefreshed } from './loader-cache'
 
 export const router = createBrowserRouter([
   {
@@ -63,3 +64,5 @@ export const router = createBrowserRouter([
     ],
   },
 ])
+
+onCacheRefreshed(() => void router.revalidate())

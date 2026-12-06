@@ -4,7 +4,7 @@ import { apiRequest, messagePreview, personName } from '../pages/messenger-api'
 import type { ChatMessage, Person } from '../pages/messenger-api'
 import type { MessengerSocket } from '../pages/messenger-socket'
 import { getCurrentProfile } from '../pages/profile-api'
-import { playMessageSound, readPref, showNotification } from './notifications'
+import { isChatMuted, playMessageSound, readPref, showNotification } from './notifications'
 
 type ChatInfo = { id: string; type: 'direct' | 'group'; title: string | null; members: { user_id: string; user: Person }[] }
 
@@ -37,7 +37,7 @@ export function useMessageNotifications(socket: MessengerSocket) {
   const handle = useEffectEvent(async (message: ChatMessage) => {
     if (!myId.current || message.sender_id === myId.current) return
     const watching = !document.hidden && document.hasFocus() && pathname === `/messenger/${message.chat_id}`
-    if (watching) return
+    if (watching || isChatMuted(message.chat_id)) return
     if (readPref('sound')) playMessageSound()
     // On screen the counter and the sound are enough; the browser notification is for when the page is out of sight.
     if (readPref('notify') && (document.hidden || !document.hasFocus())) {

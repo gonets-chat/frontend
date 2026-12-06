@@ -4,6 +4,7 @@ import { Button, Checkbox, Glass, Input } from 'glisse'
 import { ChatAvatar } from '../components/ui/chat-avatar'
 import { ListSearch } from './ChatListPage'
 import { createGroup } from './group-api'
+import { clearCache } from '../app/loader-cache'
 import { normalizeSearch, personName } from './messenger-api'
 import type { loadUsers } from './messenger-api'
 
@@ -36,6 +37,7 @@ export function NewGroupPage() {
     setError('')
     try {
       const group = await createGroup(title.trim(), [...selected])
+      clearCache('chat')
       void navigate(`/messenger/${group.id}`)
     } catch (failure) {
       setError(failure instanceof Error ? failure.message : 'Не удалось создать группу.')
@@ -84,6 +86,7 @@ export function NewGroupPage() {
       </Glass>
       <div className="group-create__footer">
         {error && <p className="group-create__error m-0" role="alert">{error}</p>}
+        {!error && !ready && <p className="group-create__hint m-0">{title.trim() ? 'Отметьте хотя бы одного участника.' : 'Введите название и отметьте участников.'}</p>}
         <Button variant="filled" size="lg" disabled={!ready} loading={busy} onClick={() => void create()}>
           {selected.size ? `Создать группу · ${selected.size}` : 'Создать группу'}
         </Button>

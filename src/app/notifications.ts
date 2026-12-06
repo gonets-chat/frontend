@@ -21,6 +21,31 @@ export function savePref(pref: Pref, on: boolean) {
   }
 }
 
+const mutedKey = 'gonets-muted-chats'
+
+function mutedChats(): string[] {
+  try {
+    const value: unknown = JSON.parse(localStorage.getItem(mutedKey) ?? '[]')
+    return Array.isArray(value) ? value.filter((id) => typeof id === 'string') : []
+  } catch {
+    return []
+  }
+}
+
+/** A chat whose messages come without sound or notification, as the person chose in its profile window. */
+export function isChatMuted(chatId: string) {
+  return mutedChats().includes(chatId)
+}
+
+export function setChatMuted(chatId: string, muted: boolean) {
+  const others = mutedChats().filter((id) => id !== chatId)
+  try {
+    localStorage.setItem(mutedKey, JSON.stringify(muted ? [...others, chatId] : others))
+  } catch {
+    // The choice holds until the page is reloaded.
+  }
+}
+
 export const notificationsSupported = () => typeof Notification !== 'undefined'
 
 export function notificationPermission(): NotificationPermission {

@@ -1,5 +1,6 @@
 import { replace } from 'react-router'
 import type { LoaderFunctionArgs, ActionFunctionArgs } from 'react-router'
+import { clearCache } from './loader-cache'
 
 const accountLabelKey = 'gonets-account-label'
 
@@ -80,6 +81,8 @@ export async function requireSession({ request }: LoaderFunctionArgs) {
 }
 
 export async function redirectSignedIn({ request }: LoaderFunctionArgs) {
+  // On the sign-in pages nothing read for an earlier account may show up for the next one.
+  clearCache()
   if (!await refreshSession(request.signal)) return null
   return replace(accountDestination(new URL(request.url).search))
 }
@@ -92,6 +95,7 @@ export async function signOut({ request }: ActionFunctionArgs) {
       signal: request.signal,
     })
     if (response.ok) {
+      clearCache()
       setAccountLabel('')
       return replace('/login')
     }

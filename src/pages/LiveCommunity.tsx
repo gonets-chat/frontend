@@ -1,13 +1,14 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import type { FormEvent } from 'react'
 import { Glass } from 'glisse'
+import { Link } from 'react-router'
 import { ChatAvatar } from '../components/ui/chat-avatar'
 import { FeedIcon } from '../components/ui/feed-icon'
 import { ProfileHeader } from '../components/ui/profile-header'
 import { CommunityAvatar } from './CommunityAvatar'
 import { communityIcon } from './community-list'
-import { getCommunityPage, publishCommunityPost, setCommunitySubscription } from './community-data'
-import type { CommunityProfile } from './community-data'
+import { getCommunityMembers, getCommunityPage, publishCommunityPost, setCommunitySubscription } from './community-data'
+import type { CommunityMembers, CommunityProfile } from './community-data'
 import { PostCard } from './FeedPostCard'
 import { feedPost, setPostBookmark, setPostLike } from './home-feed'
 import type { ServerFeed, ServerPost } from './home-feed'
@@ -23,6 +24,15 @@ export function LiveCommunity({ initial, feed }: { initial: CommunityProfile; fe
   const [loading, setLoading] = useState(false)
   const [notice, setNotice] = useState('')
   const author = personName(feed.viewer)
+  const [members, setMembers] = useState<CommunityMembers>()
+  // Read again after the viewer subscribes or leaves, so they appear in the list or drop out of it.
+  const [membersVersion, setMembersVersion] = useState(0)
+
+  useEffect(() => {
+    const controller = new AbortController()
+    getCommunityMembers(initial.slug, controller.signal).then(setMembers).catch(() => undefined)
+    return () => controller.abort()
+  }, [initial.slug, membersVersion])
 
   function updatePost(id: string, change: Partial<ServerPost>) {
     setPosts((current) => current.map((post) => post.id === id ? { ...post, ...change } : post))
@@ -42,6 +52,7 @@ export function LiveCommunity({ initial, feed }: { initial: CommunityProfile; fe
     setNotice('')
     try {
       setCommunity(await setCommunitySubscription(community.slug, !community.subscribed))
+      setMembersVersion((current) => current + 1)
     } catch {
       setNotice('Не удалось изменить подписку. Попробуйте ещё раз.')
     } finally {
@@ -122,7 +133,34 @@ export function LiveCommunity({ initial, feed }: { initial: CommunityProfile; fe
           <Glass variant="regular" className="community__panel flex flex-col gap-2">
             <h2 className="m-0">О сообществе</h2>
             {community.description && <p className="m-0">{community.description}</p>}
-            <p className="m-0" role="status">Подписчики: {community.members_count}</p>
+          </Glass>
+
+          <Glass variant="regular" role="region" className="community__panel" aria-labelledby="community-friends">
+            <h2 className="m-0" id="community-friends">Подписаны друзья <span>{members?.friends_total ?? 0}</span></h2>
+            {members && members.friends.length > 0 ? (
+              <div className="community__friends">
+                <div className="community__stack">
+                  {members.friends.slice(0, 5).map((friend) => <ChatAvatar key={friend.id} name={personName(friend)} src={friend.avatar_url} />)}
+                </div>
+                <p className="m-0">{members.friends.slice(0, 3).map((friend) => friend.first_name || friend.username).join(', ')}{members.friends_total > 3 ? ` и ещё ${members.friends_total - 3}` : ''}</p>
+              </div>
+            ) : <p className="community__empty m-0">{members ? 'Друзей среди подписчиков пока нет.' : 'Загружаем…'}</p>}
+          </Glass>
+
+          <Glass variant="regular" role="region" className="community__panel" aria-labelledby="community-subscribers">
+            <h2 className="m-0" id="community-subscribers">Подписчики <span>{members?.total ?? community.members_count}</span></h2>
+            {members && members.members.length > 0 ? (
+              <ul className="community__people m-0 list-none p-0" role="list">
+                {members.members.slice(0, 8).map((member) => (
+                  <li key={member.id} title={personName(member)}>
+                    <Link className="community__member" to={member.id === feed.viewer.id ? '/profile' : `/friends/${encodeURIComponent(member.id)}`}>
+                      <ChatAvatar name={personName(member)} src={member.avatar_url} />
+                      <span>{member.id === feed.viewer.id ? 'Вы' : member.first_name || member.username}</span>
+                    </Link>
+                  </li>
+                ))}
+              </ul>
+            ) : members && <p className="community__empty m-0">Подписчиков пока нет.</p>}
           </Glass>
         </aside>
       </div>

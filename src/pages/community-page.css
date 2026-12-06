@@ -210,3 +210,10 @@
     grid-template-columns: minmax(0, var(--app-feed-width)) var(--app-panel-width);
   }
 }
+
+/* A subscriber leads to their profile; the link takes the cell's own layout. */
+.community__member {
+  display: contents;
+  color: inherit;
+  text-decoration: none;
+}

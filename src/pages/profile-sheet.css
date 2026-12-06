@@ -1,0 +1,110 @@
+.profile-sheet {
+  --lg-modal-width: min(100% - 2rem, 32rem);
+  --lg-scrim: rgb(0 0 0 / 0.55);
+}
+
+.profile-sheet__body {
+  display: grid;
+  gap: 1.25rem;
+}
+
+.profile-sheet__media {
+  display: grid;
+  gap: 0.875rem;
+  container-type: inline-size;
+}
+
+/* Glisse's SegmentedControl: each of its two halves takes half the window. */
+.profile-sheet__media .lg-segmented {
+  --lg-tab-width: 50cqw;
+  display: flex;
+  width: 100%;
+}
+
+.profile-sheet__empty {
+  color: var(--text-muted);
+  text-align: center;
+}
+
+.profile-sheet__month {
+  display: grid;
+  gap: 0.5rem;
+}
+
+.profile-sheet__month-title {
+  color: var(--text-muted);
+  font-size: 0.8125rem;
+  font-weight: 650;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.profile-sheet__photos {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 2px;
+  overflow: hidden;
+  border-radius: 0.75rem;
+}
+
+.profile-sheet__photo {
+  display: block;
+  width: 100%;
+  aspect-ratio: 1;
+  padding: 0;
+  border: 0;
+  background: color-mix(in srgb, var(--text-strong) 8%, transparent);
+  cursor: zoom-in;
+}
+
+.profile-sheet__photo img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.profile-sheet__files {
+  display: grid;
+  gap: 0.25rem;
+}
+
+.profile-sheet__file {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 0.5rem;
+  border-radius: 0.75rem;
+  color: inherit;
+  text-decoration: none;
+}
+
+.profile-sheet__file:hover {
+  background: color-mix(in srgb, var(--text-strong) 7%, transparent);
+}
+
+.profile-sheet__file-icon {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 2.5rem;
+  height: 2.5rem;
+  border-radius: 0.625rem;
+  background: var(--accent);
+  color: var(--accent-foreground);
+}
+
+.profile-sheet__file-meta {
+  color: var(--text-muted);
+  font-size: 0.8125rem;
+}
+
+.profile-sheet__more {
+  justify-self: center;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--accent);
+  font: inherit;
+  cursor: pointer;
+}

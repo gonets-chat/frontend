@@ -8,7 +8,6 @@ import { PhotoViewer } from '../components/ui/photo-viewer'
 import { CommunityAvatar } from './CommunityAvatar'
 import { PostComments } from './PostComments'
 import { communityIcon } from './community-list'
-import { communities } from './home-feed'
 import type { FeedPost, PostActivity, ServerReaction } from './home-feed'
 import './home-page.css'
 
@@ -38,7 +37,6 @@ export function PostCard({ post, activity = {}, author, viewerId, reaction, save
   const [liking, setLiking] = useState(false)
   const [animateLike, setAnimateLike] = useState(false)
   const comments = activity.comments ?? []
-  const community = communities.find(({ id }) => id === post.community)
   const liked = post.server ? reaction?.liked ?? Boolean(post.liked) : Boolean(activity.liked)
   const likes = post.server ? reaction?.likes_count ?? post.likes ?? 0 : (post.likes ?? 0) + Number(liked)
 
@@ -112,7 +110,7 @@ export function PostCard({ post, activity = {}, author, viewerId, reaction, save
 
   const authorHeader = (
     <header className="home__post-author">
-      {community && !post.avatar ? <CommunityAvatar id={community.id} icon={community.icon} /> : post.server && post.community && !post.avatar ? <CommunityAvatar id={post.community} icon={communityIcon(post.community)} /> : <ChatAvatar name={post.author} src={post.avatar} />}
+      {post.community && !post.avatar ? <CommunityAvatar id={post.community} icon={communityIcon(post.community)} /> : <ChatAvatar name={post.author} src={post.avatar} />}
       <div className="min-w-0">
         <h2 className="m-0 wrap-anywhere">{post.communityName && post.community ? <Link to={`/communities/${encodeURIComponent(post.community)}`}>{post.author}</Link> : post.author}</h2>
       </div>
