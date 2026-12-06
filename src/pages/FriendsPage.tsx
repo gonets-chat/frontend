@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import type { ReactNode } from 'react'
-import { Inbox, Search, Send } from 'lucide-react'
+import { Inbox, Search, Send, SlidersHorizontal } from 'lucide-react'
 import { Link, useFetcher, useLoaderData, useNavigate, useNavigation, useRevalidator, useSearchParams } from 'react-router'
 import { Checkbox, Glass, SegmentedControl, Select } from 'glisse'
 import { ListSearch } from './ChatListPage'
@@ -32,6 +32,7 @@ export function FriendsPage() {
   const [queries, setQueries] = useState({ contacts: '', online: '', discover: '', requests: '' })
   const [bySurname, setBySurname] = useState(false)
   const [withPhoto, setWithPhoto] = useState(false)
+  const [filtersOpen, setFiltersOpen] = useState(false)
   const presence = useChatPresence('friends')
   const opening = useFetcher<{ error: string }>()
   const busy = opening.state !== 'idle'
@@ -44,6 +45,25 @@ export function FriendsPage() {
       normalizeSearch(personName(user)).includes(query) || normalizeSearch(user.username).includes(query)
     ),
   ).sort((a, b) => names.compare(bySurname ? a.second_name || personName(a) : personName(a), bySurname ? b.second_name || personName(b) : personName(b)))
+
+  // The same sorting and photo filter: in the side card on a computer, under the search field on a phone.
+  function filterControls(sortId: string) {
+    return <>
+      <div className="friends__sort">
+        <label htmlFor={sortId}>Сортировка</label>
+        <Select
+          id={sortId}
+          items={[{ value: 'name', label: 'По имени' }, { value: 'surname', label: 'По фамилии' }]}
+          value={bySurname ? 'surname' : 'name'}
+          onValueChange={(value) => setBySurname(value === 'surname')}
+        />
+      </div>
+      <label className="friends__photo-filter">
+        <Checkbox checked={withPhoto} onCheckedChange={setWithPhoto} />
+        Только с фото
+      </label>
+    </>
+  }
 
   function rows(items: FriendPerson[], search = false) {
     return <ul className="friends__people m-0 list-none p-0" role="list">
@@ -86,12 +106,28 @@ export function FriendsPage() {
                 </Link>
               )}
             </div>
-            {section !== 'requests' && <ListSearch
-              label="Поиск пользователей"
-              placeholder="Имя или @логин"
-              value={queries[section]}
-              onChange={(value) => setQueries((current) => ({ ...current, [section]: value.slice(0, 100) }))}
-            />}
+            {section !== 'requests' && <div className="friends__search-row">
+              <ListSearch
+                label="Поиск пользователей"
+                placeholder="Имя или @логин"
+                value={queries[section]}
+                onChange={(value) => setQueries((current) => ({ ...current, [section]: value.slice(0, 100) }))}
+              />
+              <button
+                className="friends__filters-toggle"
+                type="button"
+                aria-label="Фильтры"
+                title="Фильтры"
+                aria-expanded={filtersOpen}
+                aria-controls="friends-filters-inline"
+                onClick={() => setFiltersOpen(!filtersOpen)}
+              >
+                <SlidersHorizontal size={18} aria-hidden="true" />
+              </button>
+            </div>}
+            {section !== 'requests' && filtersOpen && (
+              <div id="friends-filters-inline" className="friends__filters-inline">{filterControls('friends-sort-inline')}</div>
+            )}
             {section === 'discover' ? (
               <SearchPeople query={queries.discover.trim()} withPhoto={withPhoto} sortBy={bySurname ? 'surname' : 'name'} renderRows={(items) => rows(items, true)} />
             ) : section === 'requests' ? (
@@ -115,19 +151,7 @@ export function FriendsPage() {
           <section aria-labelledby="friends-filters-title">
             <Glass variant="regular" className="friends__filters">
               <h2 id="friends-filters-title" className="friends__subtitle m-0">Фильтры</h2>
-              <div className="friends__sort">
-                <label htmlFor="friends-sort">Сортировка</label>
-                <Select
-                  id="friends-sort"
-                  items={[{ value: 'name', label: 'По имени' }, { value: 'surname', label: 'По фамилии' }]}
-                  value={bySurname ? 'surname' : 'name'}
-                  onValueChange={(value) => setBySurname(value === 'surname')}
-                />
-              </div>
-              <label className="friends__photo-filter">
-                <Checkbox checked={withPhoto} onCheckedChange={setWithPhoto} />
-                Только с фото
-              </label>
+              {filterControls('friends-sort')}
             </Glass>
           </section>
         </aside>}

@@ -1,36 +1,24 @@
 import { ChatAvatar } from '../components/ui/chat-avatar'
 import { clearCache } from '../app/loader-cache'
 import { CornerUpLeft, FileText, Paperclip, UsersRound, X } from 'lucide-react'
-import { Fragment, useEffect, useEffectEvent, useLayoutEffect, useRef, useState } from 'react'
-import type { FormEvent, KeyboardEvent, PointerEvent } from 'react'
+import { memo, useEffect, useEffectEvent, useLayoutEffect, useMemo, useRef, useState } from 'react'
+import type { FormEvent, KeyboardEvent } from 'react'
 import { Link, useLoaderData, useOutletContext, useRevalidator } from 'react-router'
 import { Button, Glass } from 'glisse'
 import { PhotoViewer } from '../components/ui/photo-viewer'
 import type { Photo } from '../components/ui/photo-viewer'
-import { ReadReceipt } from '../components/ui/read-receipt'
 import { readChatDraft, writeChatDraft } from './chat-drafts'
 import type { ChatDraft } from './chat-drafts'
 import { GroupInfo } from './GroupInfo'
 import { ProfileSheet } from './ProfileSheet'
 import { MessageActions } from './MessageActions'
+import { MessageList } from './MessageList'
+import type { MessageHandlers } from './MessageList'
 import { presenceLabel } from './last-seen'
-import { attachmentLimit, attachmentPath, getChatPresence, getLatestMessages, getMessagePage, messageLimit, messageTime, personName, sendAttachment } from './messenger-api'
+import { attachmentLimit, getChatPresence, getLatestMessages, getMessagePage, messageLimit, personName, sendAttachment } from './messenger-api'
 import type { ChatMessage, loadConversation, MessagePage, Person } from './messenger-api'
 import type { MessengerState } from './ChatListPage'
 import { useTyping } from './use-typing'
-
-const messageGroupInterval = 5 * 60 * 1_000
-
-function canGroupMessages(
-  previous: ChatMessage | undefined,
-  next: ChatMessage | undefined,
-  unreadDivider?: string,
-) {
-  return Boolean(previous && next &&
-    previous.sender_id === next.sender_id &&
-    next.id !== unreadDivider &&
-    Math.abs(Date.parse(next.created_at) - Date.parse(previous.created_at)) <= messageGroupInterval)
-}
 
 function participantsWord(count: number) {
   const last = count % 10
@@ -38,21 +26,38 @@ function participantsWord(count: number) {
   return last === 1 ? 'участник' : last >= 2 && last <= 4 ? 'участника' : 'участников'
 }
 
-function isPhoto(message: ChatMessage) {
-  return Boolean(message.attachment?.media_type.startsWith('image/'))
+/** Re-renders every 30 s while mounted: "N мин. назад" labels go stale. */
+function useClock() {
+  const [now, setNow] = useState(() => new Date())
+  useEffect(() => {
+    const clock = window.setInterval(() => setNow(new Date()), 30_000)
+    return () => window.clearInterval(clock)
+  }, [])
+  return now
 }
 
-/** Index runs of grouped messages. Each message keeps a bubble of its own, as in Telegram:
-    the ones in a run sit close, with smaller corners on the sender's side. Photos stand alone. */
-function messageRuns(messages: ChatMessage[], unreadDivider?: string) {
-  const runs: number[][] = []
-  messages.forEach((message, index) => {
-    const previous = messages[index - 1]
-    const run = runs.at(-1)
-    if (run && previous && !isPhoto(previous) && !isPhoto(message) && canGroupMessages(previous, message, unreadDivider)) run.push(index)
-    else runs.push([index])
-  })
-  return runs
+/** The line under the title. Only this label follows the clock, not the whole conversation. */
+const ConversationDetails = memo(function ConversationDetails({ typing, direct, online, lastSeen, memberCount }: {
+  typing: string | undefined
+  direct: boolean
+  online: boolean
+  lastSeen: string | null
+  memberCount: number
+}) {
+  return (
+    <p className="conversation__details m-0" data-typing={typing ? true : undefined} data-online={direct && online || undefined} aria-live="polite">
+      {typing ?? (direct ? <PresenceLabel online={online} lastSeen={lastSeen} /> : `${memberCount} ${participantsWord(memberCount)}`)}
+    </p>
+  )
+})
+
+function PresenceLabel({ online, lastSeen }: { online: boolean; lastSeen: string | null }) {
+  return presenceLabel(online, lastSeen, useClock())
+}
+
+/** A profile sheet whose status line keeps up with the clock. */
+function LiveProfileSheet({ online, lastSeen, ...props }: Omit<Parameters<typeof ProfileSheet>[0], 'status' | 'online'> & { online: boolean; lastSeen: string | null | undefined }) {
+  return <ProfileSheet {...props} online={online} status={presenceLabel(online, lastSeen ?? null, useClock())} />
 }
 
 export function ConversationPage() {
@@ -70,7 +75,6 @@ function Conversation({ chat, history }: Awaited<ReturnType<typeof loadConversat
   const [action, setAction] = useState<ChatMessage>()
   const [photo, setPhoto] = useState<Photo>()
   const actionTrigger = useRef<HTMLButtonElement | null>(null)
-  const touchPress = useRef<{ timer: number; x: number; y: number } | undefined>(undefined)
   const [readThrough, setReadThrough] = useState<Record<string, string>>({})
   const [visible, setVisible] = useState(() => document.visibilityState === 'visible')
   const [atBottom, setAtBottom] = useState(true)
@@ -93,7 +97,7 @@ function Conversation({ chat, history }: Awaited<ReturnType<typeof loadConversat
   const historyRef = useRef<HTMLDivElement>(null)
   const inputRef = useRef<HTMLTextAreaElement>(null)
   const fileInputRef = useRef<HTMLInputElement>(null)
-  const members = new Map(chat.members.map((member) => [member.user_id, member.user]))
+  const members = useMemo(() => new Map(chat.members.map((member) => [member.user_id, member.user])), [chat.members])
   const typing = useTyping(socket)
   const [replyTo, setReplyTo] = useState<ChatMessage>()
   const [infoOpen, setInfoOpen] = useState(false)
@@ -113,7 +117,6 @@ function Conversation({ chat, history }: Awaited<ReturnType<typeof loadConversat
     online: chat.members.find((member) => member.user_id === chat.peer?.id)?.is_online === true,
     lastSeen: chat.peer?.last_seen_at ?? null,
   }))
-  const [now, setNow] = useState(() => new Date())
   const peerId = chat.peer?.id
 
   useEffect(() => {
@@ -131,38 +134,35 @@ function Conversation({ chat, history }: Awaited<ReturnType<typeof loadConversat
         if (online.has(peerId)) setPeerStatus((current) => ({ ...current, online: online.get(peerId) === true }))
       }).catch(() => undefined)
     })
-    // "N мин. назад" goes stale, so the label is refreshed now and then.
-    const clock = window.setInterval(() => setNow(new Date()), 30_000)
     return () => {
       unsubscribe()
       controller.abort()
-      window.clearInterval(clock)
     }
   }, [socket, peerId])
 
   const typingNames = [...(typing.get(chat.id)?.keys() ?? [])].filter((id) => id !== userId)
-  const details = typingNames.length
-    ? chat.type === 'direct'
+  const typingLabel = !typingNames.length
+    ? undefined
+    : chat.type === 'direct'
       ? 'печатает…'
       : typingNames.length === 1
         ? `${members.get(typingNames[0]!)?.first_name ?? 'Участник'} печатает…`
         : `${typingNames.length} печатают…`
-    : chat.type === 'direct'
-      ? presenceLabel(peerStatus.online, peerStatus.lastSeen, now)
-      : `${chat.members.length} ${participantsWord(chat.members.length)}`
-  const messagesById = new Map<string, ChatMessage>()
-  for (const message of [...(older?.items ?? []), ...history.items]) messagesById.set(message.id, message)
-  for (const [id, message] of incoming) {
-    if (message) messagesById.set(id, message)
-    else messagesById.delete(id)
-  }
-  for (const [id, edit] of edits) {
-    const current = messagesById.get(id)
-    if (current && (edit.edited_at ?? '') >= (current.edited_at ?? '')) {
-      messagesById.set(id, { ...edit, is_read: edit.is_read || current.is_read })
+  const messages = useMemo(() => {
+    const messagesById = new Map<string, ChatMessage>()
+    for (const message of [...(older?.items ?? []), ...history.items]) messagesById.set(message.id, message)
+    for (const [id, message] of incoming) {
+      if (message) messagesById.set(id, message)
+      else messagesById.delete(id)
     }
-  }
-  const messages = [...messagesById.values()].sort((a, b) => a.id.localeCompare(b.id))
+    for (const [id, edit] of edits) {
+      const current = messagesById.get(id)
+      if (current && (edit.edited_at ?? '') >= (current.edited_at ?? '')) {
+        messagesById.set(id, { ...edit, is_read: edit.is_read || current.is_read })
+      }
+    }
+    return [...messagesById.values()].sort((a, b) => a.id.localeCompare(b.id))
+  }, [older, history.items, incoming, edits])
   const lastId = messages.at(-1)?.id
   const hasOlder = older?.has_more ?? history.has_more
   const ownReadThrough = userId ? readThrough[userId] : undefined
@@ -172,28 +172,14 @@ function Conversation({ chat, history }: Awaited<ReturnType<typeof loadConversat
     : messages.findLast((message) =>
       message.sender_id !== userId && !message.is_read && message.id > (ownReadThrough ?? ''),
     )?.id ?? (!ownReadThrough && chat.unread_count ? lastId : undefined)
-  const receivedDraft = userId && draft.clientId && messages.some((message) =>
+  const receivedDraft = useMemo(() => Boolean(userId && draft.clientId && messages.some((message) =>
     message.sender_id === userId && message.client_id === draft.clientId,
-  )
+  )), [messages, userId, draft.clientId])
   const loadedMessages = useEffectEvent(() => messages)
-
-  function cancelTouchPress() {
-    window.clearTimeout(touchPress.current?.timer)
-    touchPress.current = undefined
-  }
 
   function startReply(message: ChatMessage) {
     setReplyTo(message)
     inputRef.current?.focus()
-  }
-
-  /** Scrolls to the quoted message and lights it up for a moment. */
-  function jumpTo(messageId: string) {
-    const row = historyRef.current?.querySelector<HTMLElement>(`[data-message-id="${CSS.escape(messageId)}"]`)
-    if (!row) return
-    row.scrollIntoView({ block: 'center', behavior: 'smooth' })
-    row.dataset.flash = ''
-    window.setTimeout(() => delete row.dataset.flash, 1_500)
   }
 
   function replyAuthor(senderId: string) {
@@ -202,18 +188,31 @@ function Conversation({ chat, history }: Awaited<ReturnType<typeof loadConversat
     return person ? personName(person) : 'Участник'
   }
 
-  function openActions(message: ChatMessage, row: HTMLElement) {
-    cancelTouchPress()
-    actionTrigger.current = row.querySelector<HTMLButtonElement>('.message-row__actions')
-    setAction(message)
-  }
-
-  function startTouchPress(event: PointerEvent<HTMLLIElement>, message: ChatMessage) {
-    if (event.pointerType !== 'touch' || !event.isPrimary || (event.target instanceof Element && event.target.closest('a, button'))) return
-    const { clientX: x, clientY: y, currentTarget } = event
-    cancelTouchPress()
-    touchPress.current = { x, y, timer: window.setTimeout(() => openActions(message, currentTarget), 550) }
-  }
+  // Only refs and state setters inside, so one object serves every render and the list can skip them.
+  const [messageHandlers] = useState<MessageHandlers>(() => ({
+    openActions(message, trigger) {
+      actionTrigger.current = trigger
+      setAction(message)
+    },
+    reply(message) {
+      setReplyTo(message)
+      inputRef.current?.focus()
+    },
+    /** Scrolls to the quoted message and lights it up for a moment. */
+    jumpTo(messageId) {
+      const row = historyRef.current?.querySelector<HTMLElement>(`[data-message-id="${CSS.escape(messageId)}"]`)
+      if (!row) return
+      row.scrollIntoView({ block: 'center', behavior: 'smooth' })
+      row.dataset.flash = ''
+      window.setTimeout(() => delete row.dataset.flash, 1_500)
+    },
+    openPhoto: setPhoto,
+    openProfile: setProfileOf,
+    photoLoaded() {
+      const region = historyRef.current
+      if (region && followingLatest.current) region.scrollTop = region.scrollHeight
+    },
+  }))
 
   function closeActions() {
     setAction(undefined)
@@ -269,10 +268,7 @@ function Conversation({ chat, history }: Awaited<ReturnType<typeof loadConversat
     scrollAnchor.current = null
   }, [older])
 
-  useEffect(() => () => {
-    historyRequest.current?.abort()
-    window.clearTimeout(touchPress.current?.timer)
-  }, [])
+  useEffect(() => () => historyRequest.current?.abort(), [])
 
   useEffect(() => {
     const preview = attachment?.preview
@@ -512,7 +508,13 @@ function Conversation({ chat, history }: Awaited<ReturnType<typeof loadConversat
             <ChatAvatar className="conversation__icon" name={chat.title} src={chat.peer?.avatar_url} group={chat.type === 'group'} />
             <hgroup className="min-w-0">
               <h1 id="conversation-title" className="m-0 truncate text-base font-semibold">{chat.title}</h1>
-              <p className="conversation__details m-0" data-typing={typingNames.length > 0 || undefined} data-online={chat.type === 'direct' && peerStatus.online || undefined} aria-live="polite">{details}</p>
+              <ConversationDetails
+                typing={typingLabel}
+                direct={chat.type === 'direct'}
+                online={peerStatus.online}
+                lastSeen={peerStatus.lastSeen}
+                memberCount={chat.members.length}
+              />
             </hgroup>
           </button>
           {chat.type === 'group' && (
@@ -533,113 +535,15 @@ function Conversation({ chat, history }: Awaited<ReturnType<typeof loadConversat
         )}
         {historyError && <p className="conversation__feedback" role="alert">{historyError}</p>}
         {messages.length === 0 && <p className="conversation__feedback">Напишите первое сообщение.</p>}
-        <ol className="conversation__messages m-0 flex list-none flex-col p-0" role="list">
-          {messageRuns(messages, unreadDivider).map((run) => {
-            const first = messages[run[0]]
-            const renderMessage = (index: number) => {
-            const message = messages[index]
-            const outgoing = message.sender_id === userId
-            const joinedBefore = canGroupMessages(messages[index - 1], message, unreadDivider)
-            const joinedAfter = canGroupMessages(message, messages[index + 1], unreadDivider)
-            const showAuthor = chat.type === 'group' && !outgoing && !joinedBefore
-            const peerReadThrough = chat.peer ? readThrough[chat.peer.id] : undefined
-            const read = message.is_read || !!peerReadThrough && message.id <= peerReadThrough
-            const member = members.get(message.sender_id)
-            const author = member ? personName(member) : 'Участник'
-            return (
-                <li
-                  key={message.id}
-                  data-message-id={message.id}
-                  className="message-row flex items-end"
-                  data-direction={outgoing ? 'outgoing' : 'incoming'}
-                  data-joined-before={joinedBefore || undefined}
-                  data-joined-after={joinedAfter || undefined}
-                  onContextMenu={(event) => {
-                    if (event.target instanceof Element && event.target.closest('a')) return
-                    event.preventDefault()
-                    openActions(message, event.currentTarget)
-                  }}
-                  onPointerDown={(event) => startTouchPress(event, message)}
-                  onPointerUp={cancelTouchPress}
-                  onPointerCancel={cancelTouchPress}
-                  onPointerLeave={cancelTouchPress}
-                  onPointerMove={(event) => {
-                    const press = touchPress.current
-                    if (press && Math.hypot(event.clientX - press.x, event.clientY - press.y) > 10) cancelTouchPress()
-                  }}
-                >
-                  {!outgoing && !joinedAfter && (
-                    <button
-                      className="message-row__avatar-button"
-                      type="button"
-                      tabIndex={-1}
-                      aria-label={`Профиль: ${author}`}
-                      onClick={() => member && setProfileOf(member)}
-                    >
-                      <ChatAvatar className="message-row__avatar" name={author} src={member?.avatar_url} />
-                    </button>
-                  )}
-                  <div className="message-row__content min-w-0">
-                    {showAuthor
-                      ? <button className="message-row__author m-0 font-semibold wrap-anywhere" type="button" onClick={() => member && setProfileOf(member)}>{author}</button>
-                      : <span className="sr-only">{outgoing ? 'Вы' : author}</span>}
-                    <div
-                      className="message-row__bubble flex flex-wrap items-baseline gap-x-2 gap-y-0.5"
-                      data-photo={message.attachment?.media_type.startsWith('image/') ? (message.text ? 'captioned' : 'only') : undefined}
-                    >
-                      {message.forwarded_from && <p className="message-row__forwarded m-0">Переслано от {message.forwarded_from}</p>}
-                      {message.reply && (
-                        <button className="message-row__quote" type="button" onClick={() => jumpTo(message.reply!.id)} aria-label={`Ответ на сообщение: ${replyAuthor(message.reply.sender_id)}`}>
-                          <strong>{replyAuthor(message.reply.sender_id)}</strong>
-                          <span>{message.reply.text || (message.reply.kind === 'photo' ? 'Фото' : 'Файл')}</span>
-                        </button>
-                      )}
-                      {message.attachment && (message.attachment.media_type.startsWith('image/') ? (
-                        <button
-                          className="message-row__attachment message-row__photo"
-                          type="button"
-                          aria-label={`Открыть фото ${message.attachment.name}`}
-                          onClick={(event) => setPhoto({ src: attachmentPath(message), alt: message.attachment?.name ?? '', opener: event.currentTarget })}
-                        >
-                          <img src={attachmentPath(message)} alt={message.attachment.name} onLoad={() => {
-                            const region = historyRef.current
-                            if (region && followingLatest.current) region.scrollTop = region.scrollHeight
-                          }} />
-                        </button>
-                      ) : (
-                        <a className="message-row__attachment" href={attachmentPath(message)} target="_blank" rel="noreferrer" aria-label={message.attachment.name}>
-                          <span className="flex items-center gap-2 wrap-anywhere">
-                            <FileText size={22} className="shrink-0" aria-hidden="true" />
-                            {message.attachment.name}
-                          </span>
-                        </a>
-                      ))}
-                      {message.text && <p className="m-0 min-w-0 wrap-anywhere whitespace-pre-wrap">{message.text}</p>}
-                      <span className="message-row__meta ms-auto inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap tabular-nums">
-                        {message.edited_at && <span>Изменено</span>}
-                        <time dateTime={message.created_at}>{messageTime(message.created_at)}</time>
-                        {outgoing && <ReadReceipt className="message-row__receipt" read={read} />}
-                      </span>
-                    </div>
-                  </div>
-                  <button className="message-row__reply" type="button" aria-label="Ответить" title="Ответить" onClick={() => startReply(message)}>
-                    <CornerUpLeft size={16} aria-hidden="true" />
-                  </button>
-                  <button className="message-row__actions" type="button" aria-haspopup="dialog" aria-label="Действия с сообщением" onClick={(event) => {
-                    actionTrigger.current = event.currentTarget
-                    setAction(message)
-                  }}><span aria-hidden="true">⋯</span></button>
-                </li>
-            )
-            }
-            return (
-              <Fragment key={first.id}>
-                {first.id === unreadDivider && <li className="conversation__unread-divider">Непрочитанные сообщения</li>}
-                {run.map(renderMessage)}
-              </Fragment>
-            )
-          })}
-        </ol>
+        <MessageList
+          messages={messages}
+          unreadDivider={unreadDivider}
+          peerReadThrough={chat.peer ? readThrough[chat.peer.id] : undefined}
+          members={members}
+          group={chat.type === 'group'}
+          userId={userId}
+          handlers={messageHandlers}
+        />
       </div>
 
       <div ref={footerRef} className="conversation__footer">
@@ -726,12 +630,12 @@ function Conversation({ chat, history }: Awaited<ReturnType<typeof loadConversat
       {photo && <PhotoViewer photo={photo} onClose={() => setPhoto(undefined)} />}
       {infoOpen && chat.type === 'group' && <GroupInfo chat={chat} onClose={() => setInfoOpen(false)} />}
       {profileOf && (chat.type === 'direct' && profileOf.id === chat.peer?.id ? (
-        <ProfileSheet person={profileOf} status={presenceLabel(peerStatus.online, peerStatus.lastSeen, now)} online={peerStatus.online} chatId={chat.id} onClose={() => setProfileOf(undefined)} />
+        <LiveProfileSheet person={profileOf} online={peerStatus.online} lastSeen={peerStatus.lastSeen} chatId={chat.id} onClose={() => setProfileOf(undefined)} />
       ) : (
-        <ProfileSheet
+        <LiveProfileSheet
           person={profileOf}
-          status={presenceLabel(chat.members.find(({ user_id }) => user_id === profileOf.id)?.is_online === true, profileOf.last_seen_at, now)}
           online={chat.members.find(({ user_id }) => user_id === profileOf.id)?.is_online === true}
+          lastSeen={profileOf.last_seen_at}
           onClose={() => setProfileOf(undefined)}
         />
       ))}

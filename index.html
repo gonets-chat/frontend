@@ -20,6 +20,11 @@
         if (opacity >= 20 && opacity <= 100) document.documentElement.style.setProperty('--wallpaper-opacity', String(opacity / 100))
         // Menu style and light effects for slow devices.
         if (localStorage.getItem('gonets-nav') === 'list') document.documentElement.dataset.nav = 'list'
+        // Phones: no bending glass at all, and lighter glass (performance.css). It costs most there.
+        if (matchMedia('(pointer: coarse)').matches) {
+          document.documentElement.dataset.device = 'touch'
+          document.documentElement.dataset.glisseRefraction = 'off'
+        }
         if (localStorage.getItem('gonets-effects') === 'light') {
           document.documentElement.dataset.effects = 'light'
           document.documentElement.dataset.glisseRefraction = 'off'
