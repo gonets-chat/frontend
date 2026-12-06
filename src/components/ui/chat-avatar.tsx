@@ -3,9 +3,22 @@ type ChatAvatarProps = {
   src?: string | null
   group?: boolean
   className?: string
+  /** A green dot at the corner, as Telegram and VK show who is online. */
+  online?: boolean
 }
 
-export function ChatAvatar({ name, src, group, className = '' }: ChatAvatarProps) {
+export function ChatAvatar({ online, ...props }: ChatAvatarProps) {
+  if (!online) return <Avatar {...props} />
+  return (
+    <span className="chat-avatar-status">
+      <Avatar {...props} />
+      <span className="chat-avatar-status__dot" />
+      <span className="sr-only">в сети</span>
+    </span>
+  )
+}
+
+function Avatar({ name, src, group, className = '' }: Omit<ChatAvatarProps, 'online'>) {
   return (
     <span className={`chat-avatar ${className}`} data-tone={avatarTone(name)} aria-hidden="true">
       {group ? (

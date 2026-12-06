@@ -19,6 +19,7 @@ import { attachmentLimit, getChatPresence, getLatestMessages, getMessagePage, me
 import type { ChatMessage, loadConversation, MessagePage, Person } from './messenger-api'
 import type { MessengerState } from './ChatListPage'
 import { useTyping } from './use-typing'
+import { usePresence } from './use-chat-presence'
 
 function participantsWord(count: number) {
   const last = count % 10
@@ -37,16 +38,18 @@ function useClock() {
 }
 
 /** The line under the title. Only this label follows the clock, not the whole conversation. */
-const ConversationDetails = memo(function ConversationDetails({ typing, direct, online, lastSeen, memberCount }: {
+const ConversationDetails = memo(function ConversationDetails({ typing, direct, online, lastSeen, memberCount, onlineCount }: {
   typing: string | undefined
   direct: boolean
   online: boolean
   lastSeen: string | null
   memberCount: number
+  /** In a group: how many of the others are online now. */
+  onlineCount: number
 }) {
   return (
     <p className="conversation__details m-0" data-typing={typing ? true : undefined} data-online={direct && online || undefined} aria-live="polite">
-      {typing ?? (direct ? <PresenceLabel online={online} lastSeen={lastSeen} /> : `${memberCount} ${participantsWord(memberCount)}`)}
+      {typing ?? (direct ? <PresenceLabel online={online} lastSeen={lastSeen} /> : `${memberCount} ${participantsWord(memberCount)}${onlineCount ? `, ${onlineCount} в сети` : ''}`)}
     </p>
   )
 })
@@ -98,6 +101,11 @@ function Conversation({ chat, history }: Awaited<ReturnType<typeof loadConversat
   const inputRef = useRef<HTMLTextAreaElement>(null)
   const fileInputRef = useRef<HTMLInputElement>(null)
   const members = useMemo(() => new Map(chat.members.map((member) => [member.user_id, member.user])), [chat.members])
+  // Who of the others is online: the socket's latest word, else what the chat said when it loaded.
+  const presence = usePresence(socket)
+  const onlineIds = useMemo(() => new Set(chat.members
+    .filter(({ user_id, is_online }) => user_id !== userId && (presence.get(user_id) ?? is_online === true))
+    .map(({ user_id }) => user_id)), [chat.members, presence, userId])
   const typing = useTyping(socket)
   const [replyTo, setReplyTo] = useState<ChatMessage>()
   const [infoOpen, setInfoOpen] = useState(false)
@@ -514,6 +522,7 @@ function Conversation({ chat, history }: Awaited<ReturnType<typeof loadConversat
                 online={peerStatus.online}
                 lastSeen={peerStatus.lastSeen}
                 memberCount={chat.members.length}
+                onlineCount={onlineIds.size}
               />
             </hgroup>
           </button>
@@ -542,6 +551,7 @@ function Conversation({ chat, history }: Awaited<ReturnType<typeof loadConversat
           members={members}
           group={chat.type === 'group'}
           userId={userId}
+          onlineIds={onlineIds}
           handlers={messageHandlers}
         />
       </div>
@@ -628,7 +638,7 @@ function Conversation({ chat, history }: Awaited<ReturnType<typeof loadConversat
       </div>
       {action && <MessageActions key={action.id} message={action} own={action.sender_id === userId} socket={socket} onClose={closeActions} onReply={() => startReply(action)} />}
       {photo && <PhotoViewer photo={photo} onClose={() => setPhoto(undefined)} />}
-      {infoOpen && chat.type === 'group' && <GroupInfo chat={chat} onClose={() => setInfoOpen(false)} />}
+      {infoOpen && chat.type === 'group' && <GroupInfo chat={chat} onlineIds={onlineIds} onClose={() => setInfoOpen(false)} />}
       {profileOf && (chat.type === 'direct' && profileOf.id === chat.peer?.id ? (
         <LiveProfileSheet person={profileOf} online={peerStatus.online} lastSeen={peerStatus.lastSeen} chatId={chat.id} onClose={() => setProfileOf(undefined)} />
       ) : (

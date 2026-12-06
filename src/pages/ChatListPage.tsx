@@ -7,6 +7,7 @@ import { UsersRound } from 'lucide-react'
 import { ReadReceipt } from '../components/ui/read-receipt'
 import { readChatDraft } from './chat-drafts'
 import { useTyping } from './use-typing'
+import { usePresence } from './use-chat-presence'
 import { getChatSummaries, messagePreview, messageTime, normalizeSearch, personName } from './messenger-api'
 import type { ChatSummary, loadChats, loadUsers, Person } from './messenger-api'
 import type { MessengerSocket } from './messenger-socket'
@@ -60,6 +61,12 @@ export function ChatListPage() {
   const { chats, users } = useLoaderData<typeof loadChats>()
   const { chatSearch, setChatSearch, socket } = useOutletContext<MessengerState>()
   const typing = useTyping(socket)
+  const presence = usePresence(socket)
+  // A direct chat shows whether the person in it is online; a group shows no dot.
+  const isOnline = (chat: ChatSummary) => {
+    if (!chat.peer) return false
+    return presence.get(chat.peer.id) ?? chat.members.some(({ user_id, is_online }) => user_id === chat.peer?.id && is_online)
+  }
   const navigate = useNavigate()
   const [live, setLive] = useState<{ source: ChatSummary[]; chats: ChatSummary[] }>()
   const refresh = useEffectEvent(async (signal: AbortSignal) => {
@@ -154,7 +161,7 @@ export function ChatListPage() {
                 return (
                   <li key={chat.id}>
                     <Link className="chat-list__link" to={chat.id}>
-                      <ChatAvatar name={chat.title} src={chat.peer?.avatar_url} group={chat.type === 'group'} />
+                      <ChatAvatar name={chat.title} src={chat.peer?.avatar_url} group={chat.type === 'group'} online={isOnline(chat)} />
                       <span className="min-w-0">
                         <span className="chat-list__row-heading">
                           <span className="chat-list__name truncate font-semibold">{chat.title}</span>

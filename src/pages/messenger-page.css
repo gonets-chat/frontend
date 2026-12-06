@@ -218,6 +218,30 @@
   font-weight: 650;
 }
 
+/* The online dot sits over the photo's edge, so it is drawn beside the photo, which clips. */
+.chat-avatar-status {
+  position: relative;
+  display: inline-grid;
+  flex: none;
+  align-self: center;
+}
+
+.chat-avatar-status__dot {
+  position: absolute;
+  inset-block-end: 0;
+  inset-inline-end: 0;
+  width: max(0.625rem, calc(var(--chat-avatar-size, 2.875rem) * 0.26));
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: light-dark(#198350, #63d59c);
+  box-shadow: 0 0 0 2px var(--field);
+}
+
+/* A sender's photo beside a message is small: so is its dot. */
+.message-row .chat-avatar-status {
+  --chat-avatar-size: var(--message-avatar-size);
+}
+
 .chat-avatar[data-tone] {
   background: color-mix(in oklch, var(--avatar-background) 62%, var(--avatar-tone));
 }
@@ -1116,6 +1140,10 @@
 }
 
 .group-create__error,
+.group-info__online {
+  color: light-dark(#198350, #63d59c);
+}
+
 .group-info__error {
   color: light-dark(#a82426, #ffaaa7);
   font-size: 0.875rem;
