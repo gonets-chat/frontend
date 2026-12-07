@@ -184,10 +184,10 @@ function Feed({ feed, communities, migrationFailed, online }: {
             <div className="home__side-card">
               <h2 className="m-0" id="home-communities">Сообщества</h2>
               <ul className="home__communities m-0 list-none p-0" role="list">
-                {communities.slice(0, 6).map(({ slug, name }) => (
+                {communities.slice(0, 6).map(({ slug, name, avatar_url }) => (
                   <li key={slug}>
                     <Link to={`/communities/${slug}`}>
-                      <CommunityAvatar id={slug} icon={communityIcon(slug)} />
+                      <CommunityAvatar id={slug} icon={communityIcon(slug)} src={avatar_url} />
                       <span>{name}</span>
                       <span className="home__chevron" aria-hidden="true">›</span>
                     </Link>

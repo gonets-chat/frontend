@@ -113,10 +113,10 @@ export function ProfilePage() {
                 <p className="profile__hint m-0">Вы пока ни на что не подписаны.</p>
               ) : (
                 <ul className="profile__subscriptions m-0 list-none p-0" role="list">
-                  {profile.communities.slice(0, 5).map(({ slug, name: title, description, members_count }) => (
+                  {profile.communities.slice(0, 5).map(({ slug, name: title, description, members_count, avatar_url }) => (
                     <li key={slug}>
                       <Link className="profile__subscription" to={`/communities/${encodeURIComponent(slug)}`}>
-                        <CommunityAvatar id={slug} icon={communityIcon(slug)} />
+                        <CommunityAvatar id={slug} icon={communityIcon(slug)} src={avatar_url} />
                         <span className="min-w-0">
                           <span className="block truncate font-semibold">{title}</span>
                           <span className="profile__subscription-note block truncate">

@@ -2,6 +2,8 @@ import { useEffect, useState } from 'react'
 import type { FormEvent } from 'react'
 import { Glass } from 'glisse'
 import { Link } from 'react-router'
+import { Pencil } from 'lucide-react'
+import { CommunityEditor } from './CommunityEditor'
 import { ChatAvatar } from '../components/ui/chat-avatar'
 import { FeedIcon } from '../components/ui/feed-icon'
 import { ProfileHeader } from '../components/ui/profile-header'
@@ -21,6 +23,7 @@ export function LiveCommunity({ initial, feed }: { initial: CommunityProfile; fe
   const [draft, setDraft] = useState('')
   const [publishing, setPublishing] = useState(false)
   const [subscribing, setSubscribing] = useState(false)
+  const [editing, setEditing] = useState(false)
   const [loading, setLoading] = useState(false)
   const [notice, setNotice] = useState('')
   const author = personName(feed.viewer)
@@ -101,20 +104,25 @@ export function LiveCommunity({ initial, feed }: { initial: CommunityProfile; fe
         glass
         name={community.name}
         detail={community.category ?? undefined}
-        avatar={community.avatar_url
-          ? <ChatAvatar className="profile__avatar" name={community.name} src={community.avatar_url} />
-          : <CommunityAvatar id={community.slug} icon={communityIcon(community.slug)} className="profile__avatar" />}
-        actions={!community.can_publish && <button className="profile__button community__subscribe" type="button" disabled={subscribing} aria-pressed={community.subscribed} onClick={() => void toggleSubscription()}>
-          {community.subscribed ? 'Отписаться' : 'Подписаться'}
-        </button>}
+        avatar={<CommunityAvatar id={community.slug} icon={communityIcon(community.slug)} src={community.avatar_url} className="profile__avatar" />}
+        actions={community.can_publish ? (
+          <button className="profile__button profile__button--secondary" type="button" aria-haspopup="dialog" onClick={() => setEditing(true)}>
+            <Pencil size={16} aria-hidden="true" />Редактировать
+          </button>
+        ) : (
+          <button className="profile__button community__subscribe" type="button" disabled={subscribing} aria-pressed={community.subscribed} onClick={() => void toggleSubscription()}>
+            {community.subscribed ? 'Отписаться' : 'Подписаться'}
+          </button>
+        )}
       />
+      {editing && <CommunityEditor community={community} onChange={setCommunity} onClose={() => setEditing(false)} />}
       {notice && <p className="profile__notice m-0" role="status">{notice}</p>}
       <div className="community__layout">
         <Glass variant="regular" role="region" className="community__panel" aria-labelledby="community-live-posts">
           <header className="community__toolbar"><h2 id="community-live-posts" className="m-0">Публикации</h2></header>
           {community.can_publish && <Glass variant="regular" className="home__composer">
             <form className="home__composer-form" onSubmit={publish}>
-              <CommunityAvatar id={community.slug} icon={communityIcon(community.slug)} />
+              <CommunityAvatar id={community.slug} icon={communityIcon(community.slug)} src={community.avatar_url} />
               <textarea aria-label="Запись сообщества" placeholder="Написать от имени сообщества" maxLength={4000} rows={1} value={draft} onChange={(event) => setDraft(event.currentTarget.value)} />
               <button className="home__publish" type="submit" aria-label="Опубликовать запись" disabled={publishing || !draft.trim()}><FeedIcon kind="send" /></button>
             </form>

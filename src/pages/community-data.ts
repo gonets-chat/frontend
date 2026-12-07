@@ -18,6 +18,46 @@ export function getCommunityPage(slug: string, signal?: AbortSignal, before?: st
   return apiRequest<{ community: CommunityProfile; feed: ServerFeed }>(communityPath(slug) + suffix, { signal })
 }
 
+export type CommunityChanges = Partial<Pick<CommunityProfile, 'name' | 'description' | 'category'>>
+
+/** The owner's edits: what is sent changes, an empty description or category clears it. */
+export async function updateCommunity(slug: string, changes: CommunityChanges) {
+  clearCache('communit')
+  clearCache('profile:me')
+  try {
+    return await apiRequest<CommunityProfile>(communityPath(slug), {
+      method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(changes),
+    })
+  } catch (error) {
+    if (error instanceof MessengerApiError && error.status === 422) throw new Error('Проверьте название: от 1 до 120 символов.')
+    throw new Error('Не удалось сохранить. Попробуйте ещё раз.')
+  }
+}
+
+export async function changeCommunityAvatar(slug: string, file: File) {
+  clearCache('communit')
+  clearCache('profile:me')
+  const body = new FormData()
+  body.set('file', file)
+  try {
+    return await apiRequest<CommunityProfile>(communityPath(slug) + '/avatar', { method: 'POST', body })
+  } catch (error) {
+    if (error instanceof MessengerApiError && error.status === 413) throw new Error('Картинка больше 3 МБ.')
+    if (error instanceof MessengerApiError && error.status === 415) throw new Error('Выберите JPEG, PNG или WebP.')
+    throw new Error('Не удалось загрузить картинку.')
+  }
+}
+
+export async function removeCommunityAvatar(slug: string) {
+  clearCache('communit')
+  clearCache('profile:me')
+  try {
+    return await apiRequest<CommunityProfile>(communityPath(slug) + '/avatar', { method: 'DELETE' })
+  } catch {
+    throw new Error('Не удалось убрать картинку.')
+  }
+}
+
 export function setCommunitySubscription(slug: string, subscribed: boolean) {
   // Counts and the viewer's own list of communities change with it.
   clearCache('communit')

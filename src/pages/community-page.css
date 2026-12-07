@@ -217,3 +217,27 @@
   color: inherit;
   text-decoration: none;
 }
+
+/* The owner's window to edit the community: the picture with its buttons, then the fields. */
+.community-editor__picture {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+}
+
+.community-editor__avatar {
+  --chat-avatar-size: 4.5rem;
+  font-size: 1.75rem;
+}
+
+.community-editor__picture-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.community-editor__error {
+  color: light-dark(#a82426, #ffaaa7);
+  font-size: 0.875rem;
+}
