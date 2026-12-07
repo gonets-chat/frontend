@@ -31,11 +31,11 @@ export function CommunitiesPage() {
       </Glass>
       {!shown.length && <p className="communities__empty m-0" role="status">Совпадений нет.</p>}
       <ul className="communities__grid m-0 list-none p-0" role="list">
-        {shown.map(({ slug, name, members_count }) => (
+        {shown.map(({ slug, name, members_count, avatar_url }) => (
           <li key={slug}>
             <Glass variant="regular" className="communities__card">
               <Link className="communities__link" to={`/communities/${slug}`}>
-                <CommunityAvatar id={slug} icon={communityIcon(slug)} className="communities__avatar" />
+                <CommunityAvatar id={slug} icon={communityIcon(slug)} src={avatar_url} className="communities__avatar" />
                 <span className="min-w-0">
                   <span className="communities__name">{name}</span>
                   <span className="communities__muted communities__line">{members(members_count)}</span>
