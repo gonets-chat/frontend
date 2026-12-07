@@ -4,7 +4,7 @@ import { isRouteErrorResponse, Link, useFetcher, useLoaderData, useNavigation, u
 import { Button, Glass, SearchField, SegmentedControl } from 'glisse'
 import { ChatAvatar } from '../components/ui/chat-avatar'
 import { adminPageSize, adminTabs } from './admin-api'
-import type { AdminAuthor, AdminComment, AdminCommunity, AdminData, AdminPost, AdminStats, AdminTab, AdminUser } from './admin-api'
+import type { ActAsGrant, AdminAuthor, AdminComment, AdminCommunity, AdminData, AdminPost, AdminStats, AdminTab, AdminUser } from './admin-api'
 import { personName } from './messenger-api'
 import './admin-page.css'
 
@@ -67,6 +67,31 @@ function StatsView({ stats }: { stats: AdminStats }) {
   )
 }
 
+/** Who acted as which test account: every token the act-as key got, newest first. */
+function ActAsLog({ grants }: { grants: ActAsGrant[] }) {
+  return (
+    <Glass variant="regular" className="admin__card" role="region" aria-labelledby="admin-act-as">
+      <h2 id="admin-act-as" className="admin__subtitle m-0">Действия от имени тестовых аккаунтов</h2>
+      {grants.length === 0 ? (
+        <p className="admin__muted admin__small m-0">Токенов ещё не выдавали. Включается в .env: ACT_AS_ENABLED и ключ из make_act_as_key.</p>
+      ) : (
+        <ul className="admin__list">
+          {grants.map((grant) => (
+            <li key={grant.id} className="admin__row">
+              <div className="admin__body">
+                <span>@{grant.username}</span>
+                <span className="admin__muted admin__small">
+                  выдан {when(grant.created_at)} · до {when(grant.expires_at)}{grant.ip_address ? ` · с ${grant.ip_address}` : ''}
+                </span>
+              </div>
+            </li>
+          ))}
+        </ul>
+      )}
+    </Glass>
+  )
+}
+
 function UserRow({ user }: { user: AdminUser }) {
   return (
     <li className="admin__row">
@@ -76,6 +101,7 @@ function UserRow({ user }: { user: AdminUser }) {
           <Author author={user} />
           {user.is_admin && <Badge tone="accent">админ</Badge>}
           {user.banned_at && <Badge tone="danger">заблокирован</Badge>}
+          {user.is_test && <Badge>тестовый</Badge>}
           {!user.email_verified_at && <Badge>почта не подтверждена</Badge>}
         </div>
         <span className="admin__muted admin__small">{user.email} · с {when(user.created_at)} · был(а) {when(user.last_seen_at)}</span>
@@ -86,6 +112,9 @@ function UserRow({ user }: { user: AdminUser }) {
         </Change>
         <Change kind="user" id={user.id} field="is_admin" value={!user.is_admin}>
           {user.is_admin ? 'Снять админа' : 'Сделать админом'}
+        </Change>
+        <Change kind="user" id={user.id} field="is_test" value={!user.is_test}>
+          {user.is_test ? 'Не тестовый' : 'Сделать тестовым'}
         </Change>
       </div>
     </li>
@@ -239,7 +268,10 @@ export function AdminPage() {
         />
       </div>
 
-      {data.tab === 'stats' ? <StatsView stats={data.stats} /> : (
+      {data.tab === 'stats' ? <>
+        <StatsView stats={data.stats} />
+        <ActAsLog grants={data.grants} />
+      </> : (
         <Glass variant="regular" className="admin__card">
           <div className="admin__filters">
             <SearchField
