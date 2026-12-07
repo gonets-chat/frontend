@@ -36,6 +36,18 @@ export type AdminUser = AdminAuthor & {
   email_verified_at: string | null
   is_admin: boolean
   banned_at: string | null
+  /** A test account: the act-as key may act as it. */
+  is_test: boolean
+}
+
+/** One act-as token given out: as whom, from where, until when. */
+export type ActAsGrant = {
+  id: string
+  user_id: string
+  username: string
+  ip_address: string | null
+  created_at: string
+  expires_at: string
 }
 
 export type AdminPost = {
@@ -76,7 +88,7 @@ export type AdminCommunity = {
 type Page<T> = { items: T[]; total: number }
 
 export type AdminData =
-  | { tab: 'stats'; stats: AdminStats }
+  | { tab: 'stats'; stats: AdminStats; grants: ActAsGrant[] }
   | { tab: 'users'; page: Page<AdminUser> }
   | { tab: 'posts'; page: Page<AdminPost> }
   | { tab: 'comments'; page: Page<AdminComment> }
@@ -103,7 +115,13 @@ export function loadAdmin({ request }: LoaderFunctionArgs): Promise<AdminData> {
     const tab = adminTab(url.searchParams.get('tab'))
     const { signal } = request
     try {
-      if (tab === 'stats') return { tab, stats: await apiRequest<AdminStats>('/admin/stats', { signal }) }
+      if (tab === 'stats') {
+        const [stats, grants] = await Promise.all([
+          apiRequest<AdminStats>('/admin/stats', { signal }),
+          apiRequest<ActAsGrant[]>('/admin/act-as-grants', { signal }),
+        ])
+        return { tab, stats, grants }
+      }
       const params = new URLSearchParams({
         offset: String(Math.max(0, Number(url.searchParams.get('offset')) || 0)),
         limit: String(adminPageSize),

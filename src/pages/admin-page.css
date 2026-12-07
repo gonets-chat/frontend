@@ -192,3 +192,8 @@
     justify-items: start;
   }
 }
+
+.admin__subtitle {
+  font-size: 1rem;
+  font-weight: 650;
+}
