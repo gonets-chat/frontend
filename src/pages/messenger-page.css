@@ -803,6 +803,10 @@
   color: var(--outgoing-muted);
 }
 
+.message-row[data-pending] :is(.message-row__reply, .message-row__actions) {
+  visibility: hidden;
+}
+
 .message-row__sending {
   /* A still circle while the message is on its way; the tick replaces it. Same box as the tick. */
   display: inline-grid;

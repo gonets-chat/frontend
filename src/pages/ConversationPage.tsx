@@ -191,9 +191,9 @@ function Conversation({ chat, history }: Awaited<ReturnType<typeof loadConversat
     return [...delivered, ...[...outbox.values()].filter(({ client_id }) => !arrived.has(client_id))]
   }, [older, history.items, incoming, edits, outbox, userId])
   const lastId = messages.at(-1)?.id
-  // Encrypted history shows once it is decrypted, under a grey outline until then.
-  const decrypting = e2eState === 'loading' && messages.some(({ e2e }) => e2e) ||
-    messages.some((message) => message.e2e && readMessage(message).secure === 'pending')
+  // The history the chat opened with shows once it is decrypted, under a grey outline until then.
+  // Messages that come later decrypt in their own row: the list doesn't blink away for them.
+  const decrypting = history.items.some((message) => message.e2e && (e2eState === 'loading' || readMessage(message).secure === 'pending'))
   const lastDeliveredId = messages.findLast(({ pending }) => !pending)?.id
   const hasOlder = older?.has_more ?? history.has_more
   const ownReadThrough = userId ? readThrough[userId] : undefined
