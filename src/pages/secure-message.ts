@@ -16,7 +16,7 @@ const fileUrls = new Map<string, Promise<string>>()
  * downloaded, decrypted here and kept as a blob link.
  */
 export function useFileUrl(message: ChatMessage) {
-  const plain = message.attachment && !message.e2e ? attachmentPath(message) : undefined
+  const plain = message.localFile ?? (message.attachment && !message.e2e && !message.pending ? attachmentPath(message) : undefined)
   const k = message.fileKey?.k
   const i = message.fileKey?.i
   const path = attachmentPath(message)

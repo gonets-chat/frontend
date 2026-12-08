@@ -176,13 +176,15 @@ const MessageRow = memo(function MessageRow({ message: original, outgoing, joine
       data-direction={outgoing ? 'outgoing' : 'incoming'}
       data-joined-before={joinedBefore || undefined}
       data-joined-after={joinedAfter || undefined}
+      data-pending={message.pending || undefined}
       onContextMenu={(event) => {
+        if (message.pending) return
         if (event.target instanceof Element && event.target.closest('a')) return
         event.preventDefault()
         press.cancel()
         handlers.openActions(message, event.currentTarget.querySelector<HTMLButtonElement>('.message-row__actions'))
       }}
-      onPointerDown={(event) => press.start(event, message)}
+      onPointerDown={(event) => { if (!message.pending) press.start(event, message) }}
       onPointerUp={press.cancel}
       onPointerCancel={press.cancel}
       onPointerLeave={press.cancel}
@@ -237,16 +239,20 @@ const MessageRow = memo(function MessageRow({ message: original, outgoing, joine
           <span className="message-row__meta ms-auto inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap tabular-nums">
             {message.edited_at && <span>Изменено</span>}
             <time dateTime={message.created_at}>{messageTime(message.created_at)}</time>
-            {outgoing && <ReadReceipt className="message-row__receipt" read={read} />}
+            {outgoing && (message.pending
+              ? <span className="message-row__sending" role="img" aria-label="Отправляется" />
+              : <ReadReceipt className="message-row__receipt" read={read} />)}
           </span>
         </div>
       </div>
+      {!message.pending && <>
       <button className="message-row__reply" type="button" aria-label="Ответить" title="Ответить" onClick={() => handlers.reply(message)}>
         <CornerUpLeft size={16} aria-hidden="true" />
       </button>
       <button className="message-row__actions" type="button" aria-haspopup="dialog" aria-label="Действия с сообщением" onClick={(event) => handlers.openActions(message, event.currentTarget)}>
         <span aria-hidden="true">⋯</span>
       </button>
+      </>}
     </li>
   )
 })
