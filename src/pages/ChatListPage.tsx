@@ -37,8 +37,8 @@ export function MessengerLayout() {
       {/* Always there, often empty: the chats keep the second row of the grid. */}
       <div className="messenger__notices">
         {notice && <p className="messenger__connection" role="status">{notice}</p>}
-        <E2EPanel />
       </div>
+      <E2EPanel />
       <Outlet context={{ chatSearch, setChatSearch, socket, realtimeUnavailable } satisfies MessengerState} />
     </div>
   )

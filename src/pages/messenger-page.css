@@ -5,18 +5,33 @@
   height: 100%;
 }
 
+.messenger {
+  position: relative;
+}
+
+/* A notice floating over the top of the messenger, centred; nothing under it moves. */
 .e2e-panel {
+  position: absolute;
+  z-index: 20;
+  inset-block-start: 0.75rem;
+  inset-inline: 0;
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   gap: 0.5rem 0.75rem;
-  width: min(100%, var(--app-feed-width));
-  margin: 0.5rem auto 0;
-  padding: 0.625rem 0.875rem;
-  border-radius: 1rem;
-  background: var(--field);
+  width: min(calc(100% - 1.5rem), 40rem);
+  margin-inline: auto;
+  padding: 0.625rem 0.75rem 0.625rem 1rem;
+  border-radius: 1.25rem;
   font-size: 0.875rem;
   line-height: 1.4;
+  box-shadow: 0 0.75rem 2rem rgb(0 0 0 / 0.22);
+}
+
+.e2e-panel__actions {
+  display: flex;
+  gap: 0.5rem;
+  margin-inline-start: auto;
 }
 
 .e2e-dialog__text {

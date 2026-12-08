@@ -1,64 +1,55 @@
-import { useEffect, useState } from 'react'
+import { useState } from 'react'
 import type { FormEvent } from 'react'
-import { Button, Input, Modal } from 'glisse'
-import { createE2EKey, startE2E, unlockE2E, useE2E } from '../app/e2e'
-import { getCurrentProfile } from './profile-api'
+import { Button, Glass, Input, Modal } from 'glisse'
+import { createE2EKey, unlockE2E, useE2E } from '../app/e2e'
+import { useE2EStart } from './use-e2e-start'
 
 const minPassword = 8
 const laterKey = 'openverse-e2e-later'
 
 /**
- * A line above the chats while encryption isn't usable here: offers to turn it on, or asks
- * for the key's password in a browser that doesn't hold the key yet.
+ * A notice floating over the top of the messenger while encryption isn't usable here: offers
+ * to turn it on, or asks for the key's password in a browser that doesn't hold the key yet.
+ * "Позже" hides it until the tab closes; the same is always in Settings → Шифрование.
  */
 export function E2EPanel() {
   const { status } = useE2E()
   const [dialog, setDialog] = useState<'create' | 'unlock' | 'reset'>()
-  const [later, setLater] = useState(() => sessionStorage.getItem(laterKey) === '1')
-
-  useEffect(() => {
-    const controller = new AbortController()
-    let timer: number | undefined
-    // Until it's known whether this browser holds the key, encrypted chats wait under a grey outline:
-    // a failed check is tried again.
-    const check = () => void getCurrentProfile(controller.signal).then((person) => startE2E(person.id)).catch(() => {
-      if (!controller.signal.aborted) timer = window.setTimeout(check, 3_000)
-    })
-    check()
-    return () => {
-      controller.abort()
-      window.clearTimeout(timer)
-    }
-  }, [])
+  // Re-renders after "Позже"; what was put off is kept for the tab, per state.
+  const [, setPutOff] = useState(0)
+  useE2EStart()
 
   if (status === 'loading' || status === 'ready') return null
-  if (status === 'none' && later && !dialog) return null
+  const hidden = sessionStorage.getItem(laterKey) === status
 
   return (
     <>
-      <div className="e2e-panel" role="status">
-        <span aria-hidden="true">🔒</span>
-        <p className="m-0 min-w-0 flex-1">
-          {status === 'none'
-            ? 'Включите сквозное шифрование: новые сообщения смогут прочитать только участники чата.'
-            : 'Введите пароль ключа, чтобы читать зашифрованные сообщения в этом браузере.'}
-        </p>
-        {status === 'none' ? (
-          <>
-            <Button size="sm" variant="filled" onClick={() => setDialog('create')}>Включить</Button>
+      {!hidden && (
+        <Glass variant="regular" className="e2e-panel" role="status">
+          <span aria-hidden="true">🔒</span>
+          <p className="m-0 min-w-0 flex-1">
+            {status === 'none'
+              ? 'Включите сквозное шифрование: новые сообщения смогут прочитать только участники чата.'
+              : 'Введите пароль ключа, чтобы читать зашифрованные сообщения в этом браузере.'}
+          </p>
+          <span className="e2e-panel__actions">
+            <Button size="sm" variant="filled" onClick={() => setDialog(status === 'none' ? 'create' : 'unlock')}>
+              {status === 'none' ? 'Включить' : 'Ввести пароль'}
+            </Button>
             <Button size="sm" onClick={() => {
-              sessionStorage.setItem(laterKey, '1')
-              setLater(true)
+              sessionStorage.setItem(laterKey, status)
+              setPutOff((count) => count + 1)
             }}>Позже</Button>
-          </>
-        ) : <Button size="sm" variant="filled" onClick={() => setDialog('unlock')}>Ввести пароль</Button>}
-      </div>
+          </span>
+        </Glass>
+      )}
       {dialog && <E2EDialog mode={dialog} onClose={() => setDialog(undefined)} onReset={() => setDialog('reset')} />}
     </>
   )
 }
 
-function E2EDialog({ mode, onClose, onReset }: { mode: 'create' | 'unlock' | 'reset'; onClose: () => void; onReset?: () => void }) {
+/** Turning encryption on, entering the key's password, or replacing a forgotten key. */
+export function E2EDialog({ mode, onClose, onReset }: { mode: 'create' | 'unlock' | 'reset'; onClose: () => void; onReset?: () => void }) {
   const [password, setPassword] = useState('')
   const [repeat, setRepeat] = useState('')
   const [busy, setBusy] = useState(false)
