@@ -6,7 +6,7 @@ import { CommunityAvatar } from './CommunityAvatar'
 import { communityIcon } from './community-list'
 import type { CommunityListItem } from './community-list'
 import { PostCard } from './FeedPostCard'
-import { demoPosts, feedPost, getFeedPage, publishPost, readFeed, setPostBookmark, setPostLike, updateFeedStorage } from './home-feed'
+import { deletePost, demoPosts, feedPost, getFeedPage, publishPost, readFeed, setPostBookmark, setPostLike, updateFeedStorage } from './home-feed'
 import type { FeedPost, loadHome, PostActivity, ServerReaction } from './home-feed'
 import { personName } from './messenger-api'
 import type { Person } from './messenger-api'
@@ -37,12 +37,13 @@ function Feed({ feed, communities, migrationFailed, online }: {
   const [savedError, setSavedError] = useState(false)
   const [savedAttempt, setSavedAttempt] = useState(0)
   const [bookmarks, setBookmarks] = useState<Record<string, boolean>>({})
+  const [deleted, setDeleted] = useState<ReadonlySet<string>>(new Set())
   const retry = useRevalidator()
   const [notice, setNotice] = useState('')
   const nextPage = savedView ? savedPage?.next : older ? older.next : feed.next_before
   const serverPosts = new Map<string, FeedPost>()
   for (const post of [...published, ...feed.items.map(feedPost), ...(older?.posts ?? [])]) {
-    if (!serverPosts.has(post.id)) serverPosts.set(post.id, post)
+    if (!serverPosts.has(post.id) && !deleted.has(post.id)) serverPosts.set(post.id, post)
   }
   const localPosts = [...state.posts, ...demoPosts]
   const posts = savedView
@@ -94,6 +95,11 @@ function Feed({ feed, communities, migrationFailed, online }: {
     } catch {
       setNotice('Не удалось изменить лайк. Попробуйте ещё раз.')
     }
+  }
+
+  async function removePost(id: string) {
+    await deletePost(id)
+    setDeleted((current) => new Set(current).add(id))
   }
 
   async function changeBookmark(id: string, saved: boolean) {
@@ -150,6 +156,7 @@ function Feed({ feed, communities, migrationFailed, online }: {
                 onChange={(update) => updatePost(post.id, update)}
                 onServerLike={changeLike}
                 onServerBookmark={changeBookmark}
+                onDelete={removePost}
               />
             ))}
             {!posts.length && (!savedView || savedPage && !savedError) && <p className="home__notice">{savedView ? 'Сохранённых постов пока нет.' : 'Здесь пока нет публикаций.'}</p>}
