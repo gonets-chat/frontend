@@ -1,8 +1,19 @@
 import { useEffect, useRef, useState } from 'react'
 import type { FormEvent } from 'react'
+import { withCipher } from '../app/e2e'
+import type { SecretContent } from '../app/e2e'
 import { forwardMessage, getChatSummaries, messageLimit } from './messenger-api'
 import type { ChatMessage, ChatSummary } from './messenger-api'
 import type { MessengerSocket } from './messenger-socket'
+
+const notEveryone = 'Не у всех участников чата включено шифрование: зашифрованное сообщение туда не отправить.'
+
+/** What an encrypted message holds, with new text; the file (if any) keeps its key. */
+function secretOf(message: ChatMessage, text: string, withReply: boolean): SecretContent {
+  const file = message.fileKey && message.attachment ? { f: { n: message.attachment.name, ...message.fileKey } } : {}
+  const reply = withReply && message.reply ? { r: message.reply.text } : {}
+  return { t: text, ...reply, ...file }
+}
 
 export function MessageActions({ message, own, socket, onClose, onReply }: {
   message: ChatMessage
@@ -49,7 +60,18 @@ export function MessageActions({ message, own, socket, onClose, onReply }: {
     setBusy(true)
     setError('')
     try {
-      await forwardMessage(chat.id, message.id)
+      if (message.e2e) {
+        if (message.secure !== 'open') throw new Error('Сообщение ещё не расшифровано.')
+        await withCipher(chat.id, secretOf(message, message.text, false), (e2e) => {
+          if (!e2e) throw new Error(notEveryone)
+          return forwardMessage(chat.id, message.id, e2e)
+        })
+      } else if (!message.attachment) {
+        // Plain text goes into an encrypted chat encrypted.
+        await withCipher(chat.id, { t: message.text }, (e2e) => forwardMessage(chat.id, message.id, e2e))
+      } else {
+        await forwardMessage(chat.id, message.id)
+      }
       onClose()
     } catch (error) {
       setError(error instanceof Error ? error.message : 'Не удалось переслать сообщение.')
@@ -63,7 +85,12 @@ export function MessageActions({ message, own, socket, onClose, onReply }: {
     setBusy(true)
     setError('')
     try {
-      if (mode === 'edit') await socket.editMessage(message.id, text)
+      if (mode === 'edit' && message.e2e) {
+        await withCipher(message.chat_id, secretOf(message, text, true), (e2e) => {
+          if (!e2e) throw new Error(notEveryone)
+          return socket.editMessage(message.id, '', e2e)
+        })
+      } else if (mode === 'edit') await socket.editMessage(message.id, text)
       else await socket.deleteMessage(message.id)
       onClose()
     } catch (error) {

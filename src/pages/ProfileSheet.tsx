@@ -6,7 +6,8 @@ import { ProfileCard, ProfileTile } from '../components/ui/profile-card'
 import { PhotoViewer } from '../components/ui/photo-viewer'
 import type { Photo } from '../components/ui/photo-viewer'
 import { isChatMuted, setChatMuted } from '../app/notifications'
-import { attachmentPath, getChatMedia } from './messenger-api'
+import { getChatMedia } from './messenger-api'
+import { useFileUrl, useShownMessage } from './secure-message'
 import type { ChatMessage, Person } from './messenger-api'
 import './profile-sheet.css'
 
@@ -151,34 +152,11 @@ export function ProfileSheet({ person, status, online = false, chatId, onClose }
                 <h3 className="profile-sheet__month-title m-0">{month}</h3>
                 {kind === 'photo' ? (
                   <ul className="profile-sheet__photos m-0 list-none p-0" role="list">
-                    {items.map((item) => (
-                      <li key={item.id}>
-                        <button
-                          className="profile-sheet__photo"
-                          type="button"
-                          aria-label={`Открыть фото от ${dateFormat.format(new Date(item.created_at))}`}
-                          onClick={(event) => setPhoto({ src: attachmentPath(item), alt: item.text || 'Фотография', opener: event.currentTarget })}
-                        >
-                          <img src={attachmentPath(item)} alt="" loading="lazy" />
-                        </button>
-                      </li>
-                    ))}
+                    {items.map((item) => <SheetPhoto key={item.id} item={item} onOpen={setPhoto} />)}
                   </ul>
                 ) : (
                   <ul className="profile-sheet__files m-0 list-none p-0" role="list">
-                    {items.map((item) => (
-                      <li key={item.id}>
-                        <a className="profile-sheet__file" href={attachmentPath(item)} download={item.attachment?.name}>
-                          <span className="profile-sheet__file-icon" aria-hidden="true"><FileText size={20} /></span>
-                          <span className="min-w-0">
-                            <span className="block truncate">{item.attachment?.name}</span>
-                            <span className="profile-sheet__file-meta block">
-                              {item.attachment ? fileSize(item.attachment.size) : ''} · {dateFormat.format(new Date(item.created_at))}
-                            </span>
-                          </span>
-                        </a>
-                      </li>
-                    ))}
+                    {items.map((item) => <SheetFile key={item.id} item={item} />)}
                   </ul>
                 )}
               </div>
@@ -192,5 +170,42 @@ export function ProfileSheet({ person, status, online = false, chatId, onClose }
       </div>
       {photo && <PhotoViewer photo={photo} onClose={() => setPhoto(undefined)} />}
     </Modal>
+  )
+}
+
+/** A photo of the chat; an encrypted one is decrypted here first. */
+function SheetPhoto({ item: original, onOpen }: { item: ChatMessage; onOpen: (photo: Photo) => void }) {
+  const item = useShownMessage(original)
+  const src = useFileUrl(item)
+  return (
+    <li>
+      <button
+        className="profile-sheet__photo"
+        type="button"
+        disabled={!src}
+        aria-label={`Открыть фото от ${dateFormat.format(new Date(item.created_at))}`}
+        onClick={(event) => src && onOpen({ src, alt: item.text || 'Фотография', opener: event.currentTarget })}
+      >
+        {src && <img src={src} alt="" loading="lazy" />}
+      </button>
+    </li>
+  )
+}
+
+function SheetFile({ item: original }: { item: ChatMessage }) {
+  const item = useShownMessage(original)
+  const href = useFileUrl(item)
+  return (
+    <li>
+      <a className="profile-sheet__file" href={href} download={item.attachment?.name}>
+        <span className="profile-sheet__file-icon" aria-hidden="true"><FileText size={20} /></span>
+        <span className="min-w-0">
+          <span className="block truncate">{item.attachment?.name}</span>
+          <span className="profile-sheet__file-meta block">
+            {item.attachment ? fileSize(item.attachment.size) : ''} · {dateFormat.format(new Date(item.created_at))}
+          </span>
+        </span>
+      </a>
+    </li>
   )
 }

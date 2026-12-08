@@ -1,4 +1,6 @@
 import { requestSessionRefresh } from '../app/session'
+import { KeysChangedError } from '../app/e2e'
+import type { E2EPayload } from '../app/e2e'
 import type { ChatMessage } from './messenger-api'
 
 export type MessageEventData =
@@ -49,7 +51,7 @@ export function createMessengerSocket() {
   const typingListeners = new Set<TypingListener>()
   const chatChangedListeners = new Set<ChatChangedListener>()
   let socket: WebSocket | undefined
-  let send: ((type: string, data: Record<string, string>) => Promise<void>) | undefined
+  let send: ((type: string, data: Record<string, unknown>) => Promise<void>) | undefined
   let ready = false
 
   function setStatus(next: ConnectionStatus) {
@@ -146,7 +148,9 @@ export function createMessengerSocket() {
         const event = decodeEvent(data)
         if (event?.type === 'command.error' && pending) {
           const message = event.data?.message
-          pending.reject(new Error(typeof message === 'string' ? message : 'Не удалось выполнить действие.'))
+          const text = typeof message === 'string' ? message : 'Не удалось выполнить действие.'
+          // The chat's members changed: the sender encrypts again with fresh keys.
+          pending.reject(event.data?.code === 'keys_changed' ? new KeysChangedError(text) : new Error(text))
           pending = undefined
         }
         const message = event?.data?.message
@@ -282,11 +286,13 @@ export function createMessengerSocket() {
       readListeners.add(listener)
       return () => { readListeners.delete(listener) }
     },
-    sendMessage(chatId: string, text: string, clientId: string, replyToId?: string) {
-      return send?.('message.send', { chat_id: chatId, text, client_id: clientId, ...(replyToId && { reply_to_id: replyToId }) }) ?? Promise.reject(new Error(reconnecting))
+    /** With `e2e`, the message goes encrypted and `text` is left out. */
+    sendMessage(chatId: string, text: string, clientId: string, replyToId?: string, e2e?: E2EPayload | null) {
+      const content = e2e ? { e2e } : { text }
+      return send?.('message.send', { chat_id: chatId, ...content, client_id: clientId, ...(replyToId && { reply_to_id: replyToId }) }) ?? Promise.reject(new Error(reconnecting))
     },
-    editMessage(messageId: string, text: string) {
-      return send?.('message.update', { message_id: messageId, text }) ?? Promise.reject(new Error(reconnecting))
+    editMessage(messageId: string, text: string, e2e?: E2EPayload | null) {
+      return send?.('message.update', { message_id: messageId, ...(e2e ? { e2e } : { text }) }) ?? Promise.reject(new Error(reconnecting))
     },
     deleteMessage(messageId: string) {
       return send?.('message.delete', { message_id: messageId }) ?? Promise.reject(new Error(reconnecting))

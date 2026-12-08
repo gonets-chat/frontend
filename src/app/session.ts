@@ -1,6 +1,7 @@
 import { replace } from 'react-router'
 import type { LoaderFunctionArgs, ActionFunctionArgs } from 'react-router'
 import { clearCache } from './loader-cache'
+import { forgetE2E } from './e2e'
 
 const accountLabelKey = 'gonets-account-label'
 
@@ -96,6 +97,8 @@ export async function signOut({ request }: ActionFunctionArgs) {
     })
     if (response.ok) {
       clearCache()
+      // The key stays only on the server, under its password.
+      await forgetE2E()
       setAccountLabel('')
       return replace('/login')
     }

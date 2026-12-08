@@ -2,6 +2,8 @@ import { redirect, replace } from 'react-router'
 import type { ActionFunctionArgs, LoaderFunctionArgs } from 'react-router'
 import { refreshSession } from '../app/session'
 import { cached, clearCache } from '../app/loader-cache'
+import { opening } from '../app/e2e'
+import type { E2EPayload } from '../app/e2e'
 
 export type Person = {
   id: string
@@ -26,6 +28,12 @@ export type ChatMessage = {
   attachment?: { name: string; media_type: string; size: number } | null
   reply?: ReplyPreview | null
   forwarded_from?: string | null
+  /** End-to-end cipher: then `text` is empty and the real content is inside. */
+  e2e?: E2EPayload | null
+  /** Set by readMessage on an encrypted message: whether it could be read here. */
+  secure?: 'open' | 'pending' | 'locked' | 'unreadable'
+  /** Key of an encrypted file, from inside the cipher. */
+  fileKey?: { k: string; i: string }
 }
 
 export type ReplyPreview = { id: string; sender_id: string; text: string; kind: 'text' | 'photo' | 'file' }
@@ -51,7 +59,30 @@ export function attachmentPath(message: ChatMessage) {
   return `/chat/${encodeURIComponent(message.chat_id)}/messages/${encodeURIComponent(message.id)}/attachment`
 }
 
-export function messagePreview(message: ChatMessage | null) {
+/**
+ * The message as it is shown: an encrypted one with its text, file name and quote decrypted,
+ * or marked `secure` when that isn't possible yet. Plain messages come back as they are.
+ */
+export function readMessage(message: ChatMessage): ChatMessage {
+  if (!message.e2e) return message
+  const result = opening(message.id, message.e2e)
+  if (result.state !== 'open') {
+    return { ...message, text: '', secure: result.state, attachment: message.attachment && { ...message.attachment, name: 'Зашифрованный файл' } }
+  }
+  const { t, r, f } = result.content
+  return {
+    ...message,
+    text: t,
+    secure: 'open',
+    fileKey: f && { k: f.k, i: f.i },
+    attachment: message.attachment && { ...message.attachment, name: f?.n || message.attachment.name },
+    reply: message.reply && { ...message.reply, text: r ?? message.reply.text },
+  }
+}
+
+export function messagePreview(original: ChatMessage | null) {
+  const message = original && readMessage(original)
+  if (message?.secure && message.secure !== 'open') return '🔒 Зашифрованное сообщение'
   if (message?.text) return message.text
   if (!message?.attachment) return 'Сообщений пока нет'
   return message.attachment.media_type.startsWith('image/') ? 'Фото' : message.attachment.name
@@ -64,12 +95,16 @@ export function getChatMedia(chatId: string, kind: 'photo' | 'file', before?: st
   return apiRequest<MessagePage>(`/chat/${encodeURIComponent(chatId)}/media?${query}`, { signal })
 }
 
-export async function sendAttachment(chatId: string, file: File, text: string, clientId: string, replyToId?: string) {
+export async function sendAttachment(chatId: string, file: File | Blob, text: string, clientId: string, replyToId?: string, secret?: { e2e: E2EPayload; mediaType: string }) {
   const body = new FormData()
   body.set('file', file)
   body.set('text', text)
   body.set('client_id', clientId)
   if (replyToId) body.set('reply_to_id', replyToId)
+  if (secret) {
+    body.set('e2e', JSON.stringify(secret.e2e))
+    body.set('media_type', secret.mediaType)
+  }
   try {
     return await apiRequest<ChatMessage>(`/chat/${encodeURIComponent(chatId)}/messages/attachment`, { method: 'POST', body })
   } catch (error) {
@@ -82,14 +117,15 @@ export async function sendAttachment(chatId: string, file: File, text: string, c
 }
 
 /** Sends a copy of a message into another chat, marked with who wrote it. */
-export async function forwardMessage(chatId: string, messageId: string) {
+export async function forwardMessage(chatId: string, messageId: string, e2e?: E2EPayload | null) {
   try {
     return await apiRequest<ChatMessage>(`/chat/${encodeURIComponent(chatId)}/messages/forward`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ message_id: messageId, client_id: crypto.randomUUID() }),
+      body: JSON.stringify({ message_id: messageId, client_id: crypto.randomUUID(), ...(e2e && { e2e }) }),
     })
   } catch (error) {
+    if (error instanceof MessengerApiError && error.status === 409) throw error
     if (error instanceof MessengerApiError && error.status === 400) throw new Error('Фото можно отправлять только в личные чаты.')
     throw new Error('Не удалось переслать сообщение. Попробуйте ещё раз.')
   }

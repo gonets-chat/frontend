@@ -4,7 +4,8 @@ import type { MouseEvent, PointerEvent } from 'react'
 import { ChatAvatar } from '../components/ui/chat-avatar'
 import type { Photo } from '../components/ui/photo-viewer'
 import { ReadReceipt } from '../components/ui/read-receipt'
-import { attachmentPath, messageTime, personName } from './messenger-api'
+import { messageTime, personName } from './messenger-api'
+import { useFileUrl, useShownMessage } from './secure-message'
 import type { ChatMessage, Person } from './messenger-api'
 
 const messageGroupInterval = 5 * 60 * 1_000
@@ -156,7 +157,15 @@ interface MessageRowProps {
   handlers: MessageHandlers
 }
 
-const MessageRow = memo(function MessageRow({ message, outgoing, joinedBefore, joinedAfter, showAuthor, read, member, online, replyAuthor, press, handlers }: MessageRowProps) {
+const lockedText = {
+  pending: 'Расшифровываем…',
+  locked: 'Зашифрованное сообщение. Введите пароль ключа, чтобы прочитать.',
+  unreadable: 'Не удалось расшифровать: сообщение зашифровано для другого ключа.',
+} as const
+
+const MessageRow = memo(function MessageRow({ message: original, outgoing, joinedBefore, joinedAfter, showAuthor, read, member, online, replyAuthor, press, handlers }: MessageRowProps) {
+  const message = useShownMessage(original)
+  const fileUrl = useFileUrl(message)
   const author = member ? personName(member) : 'Участник'
   const openProfile = () => member && handlers.openProfile(member)
 
@@ -210,12 +219,13 @@ const MessageRow = memo(function MessageRow({ message, outgoing, joinedBefore, j
               className="message-row__attachment message-row__photo"
               type="button"
               aria-label={`Открыть фото ${message.attachment.name}`}
-              onClick={(event: MouseEvent<HTMLButtonElement>) => handlers.openPhoto({ src: attachmentPath(message), alt: message.attachment?.name ?? '', opener: event.currentTarget })}
+              disabled={!fileUrl}
+              onClick={(event: MouseEvent<HTMLButtonElement>) => fileUrl && handlers.openPhoto({ src: fileUrl, alt: message.attachment?.name ?? '', opener: event.currentTarget })}
             >
-              <img src={attachmentPath(message)} alt={message.attachment.name} onLoad={handlers.photoLoaded} />
+              {fileUrl ? <img src={fileUrl} alt={message.attachment.name} onLoad={handlers.photoLoaded} /> : <span className="message-row__photo-wait" aria-label="Фото загружается" />}
             </button>
           ) : (
-            <a className="message-row__attachment" href={attachmentPath(message)} target="_blank" rel="noreferrer" aria-label={message.attachment.name}>
+            <a className="message-row__attachment" href={fileUrl} target="_blank" rel="noreferrer" download={message.e2e ? message.attachment.name : undefined} aria-label={message.attachment.name}>
               <span className="flex items-center gap-2 wrap-anywhere">
                 <FileText size={22} className="shrink-0" aria-hidden="true" />
                 {message.attachment.name}
@@ -223,6 +233,7 @@ const MessageRow = memo(function MessageRow({ message, outgoing, joinedBefore, j
             </a>
           ))}
           {message.text && <p className="m-0 min-w-0 wrap-anywhere whitespace-pre-wrap">{message.text}</p>}
+          {message.secure && message.secure !== 'open' && <p className="message-row__locked m-0 min-w-0">🔒 {lockedText[message.secure]}</p>}
           <span className="message-row__meta ms-auto inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap tabular-nums">
             {message.edited_at && <span>Изменено</span>}
             <time dateTime={message.created_at}>{messageTime(message.created_at)}</time>

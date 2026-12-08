@@ -1,6 +1,7 @@
 import { useEffect, useEffectEvent, useRef } from 'react'
 import { useLocation, useNavigate } from 'react-router'
 import { apiRequest, messagePreview, personName } from '../pages/messenger-api'
+import { openNow } from './e2e'
 import type { ChatMessage, Person } from '../pages/messenger-api'
 import type { MessengerSocket } from '../pages/messenger-socket'
 import { getCurrentProfile } from '../pages/profile-api'
@@ -41,7 +42,9 @@ export function useMessageNotifications(socket: MessengerSocket) {
     if (readPref('sound')) playMessageSound()
     // On screen the counter and the sound are enough; the browser notification is for when the page is out of sight.
     if (readPref('notify') && (document.hidden || !document.hasFocus())) {
-      showNotification(await senderTitle(message), messagePreview(message), message.chat_id, () => void navigate(`/messenger/${message.chat_id}`))
+      const secret = message.e2e ? await openNow(message.e2e) : undefined
+      const text = message.e2e ? secret?.t || (secret?.f ? 'Файл' : '🔒 Зашифрованное сообщение') : messagePreview(message)
+      showNotification(await senderTitle(message), text, message.chat_id, () => void navigate(`/messenger/${message.chat_id}`))
     }
   })
 

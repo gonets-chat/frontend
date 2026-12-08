@@ -12,6 +12,8 @@ import { getChatSummaries, messagePreview, messageTime, normalizeSearch, personN
 import type { ChatSummary, loadChats, loadUsers, Person } from './messenger-api'
 import type { MessengerSocket } from './messenger-socket'
 import './messenger-page.css'
+import { useE2E } from '../app/e2e'
+import { E2EPanel } from './E2EPanel'
 
 export type MessengerState = {
   chatSearch: string
@@ -32,7 +34,11 @@ export function MessengerLayout() {
 
   return (
     <div className="messenger" data-connection-notice={Boolean(notice)}>
-      {notice && <p className="messenger__connection" role="status">{notice}</p>}
+      {/* Always there, often empty: the chats keep the second row of the grid. */}
+      <div className="messenger__notices">
+        {notice && <p className="messenger__connection" role="status">{notice}</p>}
+        <E2EPanel />
+      </div>
       <Outlet context={{ chatSearch, setChatSearch, socket, realtimeUnavailable } satisfies MessengerState} />
     </div>
   )
@@ -62,6 +68,8 @@ export function ChatListPage() {
   const { chatSearch, setChatSearch, socket } = useOutletContext<MessengerState>()
   const typing = useTyping(socket)
   const presence = usePresence(socket)
+  // Previews of encrypted messages show once they are decrypted.
+  useE2E()
   // A direct chat shows whether the person in it is online; a group shows no dot.
   const isOnline = (chat: ChatSummary) => {
     if (!chat.peer) return false
