@@ -18,8 +18,17 @@ export function E2EPanel() {
 
   useEffect(() => {
     const controller = new AbortController()
-    void getCurrentProfile(controller.signal).then((person) => startE2E(person.id)).catch(() => undefined)
-    return () => controller.abort()
+    let timer: number | undefined
+    // Until it's known whether this browser holds the key, encrypted chats wait under a grey outline:
+    // a failed check is tried again.
+    const check = () => void getCurrentProfile(controller.signal).then((person) => startE2E(person.id)).catch(() => {
+      if (!controller.signal.aborted) timer = window.setTimeout(check, 3_000)
+    })
+    check()
+    return () => {
+      controller.abort()
+      window.clearTimeout(timer)
+    }
   }, [])
 
   if (status === 'loading' || status === 'ready') return null

@@ -34,6 +34,10 @@ export type ChatMessage = {
   secure?: 'open' | 'pending' | 'locked' | 'unreadable'
   /** Key of an encrypted file, from inside the cipher. */
   fileKey?: { k: string; i: string }
+  /** Shown at once while it is on its way; the server's copy replaces it. */
+  pending?: boolean
+  /** A blob link to the file being sent, for the message on its way. */
+  localFile?: string
 }
 
 export type ReplyPreview = { id: string; sender_id: string; text: string; kind: 'text' | 'photo' | 'file' }

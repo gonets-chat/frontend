@@ -15,7 +15,8 @@ import { MessageActions } from './MessageActions'
 import { MessageList } from './MessageList'
 import type { MessageHandlers } from './MessageList'
 import { presenceLabel } from './last-seen'
-import { attachmentLimit, getChatPresence, getLatestMessages, getMessagePage, messageLimit, personName, sendAttachment } from './messenger-api'
+import { attachmentLimit, getChatPresence, getLatestMessages, getMessagePage, messageLimit, personName, readMessage, sendAttachment } from './messenger-api'
+import { BubblesSkeleton } from '../components/ui/page-skeleton'
 import type { ChatMessage, loadConversation, MessagePage, Person } from './messenger-api'
 import type { MessengerState } from './ChatListPage'
 import { useTyping } from './use-typing'
@@ -76,6 +77,8 @@ function Conversation({ chat, history }: Awaited<ReturnType<typeof loadConversat
   const draftRef = useRef(draft)
   const [incoming, setIncoming] = useState(() => new Map<string, ChatMessage | null>())
   const [edits, setEdits] = useState(() => new Map<string, ChatMessage>())
+  // Messages on their way, by client id: shown at once, until the server's copy comes.
+  const [outbox, setOutbox] = useState(() => new Map<string, ChatMessage>())
   const [action, setAction] = useState<ChatMessage>()
   const [photo, setPhoto] = useState<Photo>()
   const actionTrigger = useRef<HTMLButtonElement | null>(null)
@@ -178,9 +181,20 @@ function Conversation({ chat, history }: Awaited<ReturnType<typeof loadConversat
         messagesById.set(id, { ...edit, is_read: edit.is_read || current.is_read })
       }
     }
-    return [...messagesById.values()].sort((a, b) => a.id.localeCompare(b.id))
-  }, [older, history.items, incoming, edits])
+    // A photo you just sent keeps its local copy: no reload, no jump while the server's one decrypts.
+    const sentFiles = new Map([...outbox.values()].filter(({ localFile }) => localFile).map(({ client_id, localFile }) => [client_id, localFile]))
+    const delivered = [...messagesById.values()].sort((a, b) => a.id.localeCompare(b.id)).map((message) => {
+      const localFile = message.sender_id === userId ? sentFiles.get(message.client_id) : undefined
+      return localFile ? { ...message, localFile } : message
+    })
+    const arrived = new Set(delivered.filter(({ sender_id }) => sender_id === userId).map(({ client_id }) => client_id))
+    return [...delivered, ...[...outbox.values()].filter(({ client_id }) => !arrived.has(client_id))]
+  }, [older, history.items, incoming, edits, outbox, userId])
   const lastId = messages.at(-1)?.id
+  // Encrypted history shows once it is decrypted, under a grey outline until then.
+  const decrypting = e2eState === 'loading' && messages.some(({ e2e }) => e2e) ||
+    messages.some((message) => message.e2e && readMessage(message).secure === 'pending')
+  const lastDeliveredId = messages.findLast(({ pending }) => !pending)?.id
   const hasOlder = older?.has_more ?? history.has_more
   const ownReadThrough = userId ? readThrough[userId] : undefined
   // A group is read per person, not per message: the latest message from others counts as the mark.
@@ -188,7 +202,7 @@ function Conversation({ chat, history }: Awaited<ReturnType<typeof loadConversat
     ? messages.findLast((message) => message.sender_id !== userId && message.id > (ownReadThrough ?? ''))?.id
     : messages.findLast((message) =>
       message.sender_id !== userId && !message.is_read && message.id > (ownReadThrough ?? ''),
-    )?.id ?? (!ownReadThrough && chat.unread_count ? lastId : undefined)
+    )?.id ?? (!ownReadThrough && chat.unread_count ? lastDeliveredId : undefined)
   const receivedDraft = useMemo(() => Boolean(userId && draft.clientId && messages.some((message) =>
     message.sender_id === userId && message.client_id === draft.clientId,
   )), [messages, userId, draft.clientId])
@@ -208,10 +222,12 @@ function Conversation({ chat, history }: Awaited<ReturnType<typeof loadConversat
   // Only refs and state setters inside, so one object serves every render and the list can skip them.
   const [messageHandlers] = useState<MessageHandlers>(() => ({
     openActions(message, trigger) {
+      if (message.pending) return
       actionTrigger.current = trigger
       setAction(message)
     },
     reply(message) {
+      if (message.pending) return
       setReplyTo(message)
       inputRef.current?.focus()
     },
@@ -274,7 +290,7 @@ function Conversation({ chat, history }: Awaited<ReturnType<typeof loadConversat
   useLayoutEffect(() => {
     const region = historyRef.current
     if (region && followingLatest.current) region.scrollTop = region.scrollHeight
-  }, [lastId])
+  }, [lastId, decrypting])
 
   useLayoutEffect(() => {
     const region = historyRef.current
@@ -298,6 +314,14 @@ function Conversation({ chat, history }: Awaited<ReturnType<typeof loadConversat
     const onVisibility = () => setVisible(document.visibilityState === 'visible')
     document.addEventListener('visibilitychange', onVisibility)
     return () => document.removeEventListener('visibilitychange', onVisibility)
+  }, [])
+
+  // Messages that came back from the server stay in the outbox, hidden: a few per visit.
+  // Their file links go when the chat closes.
+  const outboxRef = useRef(outbox)
+  outboxRef.current = outbox
+  useEffect(() => () => {
+    for (const { localFile } of outboxRef.current.values()) if (localFile) URL.revokeObjectURL(localFile)
   }, [])
 
   useEffect(() => {
@@ -444,37 +468,78 @@ function Conversation({ chat, history }: Awaited<ReturnType<typeof loadConversat
 
   const sendBlocked = sending || (!attachment && (realtimeUnavailable || !draft.text.trim()))
 
+  function dropFromOutbox(clientId: string) {
+    setOutbox((current) => {
+      const message = current.get(clientId)
+      if (!message) return current
+      if (message.localFile) URL.revokeObjectURL(message.localFile)
+      const next = new Map(current)
+      next.delete(clientId)
+      return next
+    })
+  }
+
   async function sendMessage() {
     const current = draftRef.current
     const text = current.text.trim()
-    if (sendBlocked) return
-    const quote = replyTo && (replyTo.text || (replyTo.attachment?.media_type.startsWith('image/') ? 'Фото' : replyTo.attachment?.name) || '').slice(0, 200)
-    const reply = replyTo ? { r: quote } : {}
-
+    if (sendBlocked || !userId) return
+    const sent = attachment
+    const answer = replyTo
+    const quote = answer && (answer.text || (answer.attachment?.media_type.startsWith('image/') ? 'Фото' : answer.attachment?.name) || '').slice(0, 200)
+    const reply = answer ? { r: quote } : {}
     const clientId = current.clientId ?? crypto.randomUUID()
-    updateDraft({ ...current, clientId })
-    inputRef.current?.focus()
-    setSending(true)
+
+    // The message shows at once with a circle for "on its way", and the field empties, as in Telegram.
+    setOutbox((previous) => new Map(previous).set(clientId, {
+      id: `~${clientId}`,
+      chat_id: chat.id,
+      sender_id: userId,
+      client_id: clientId,
+      text,
+      created_at: new Date().toISOString(),
+      is_read: false,
+      pending: true,
+      localFile: sent?.preview ? URL.createObjectURL(sent.file) : undefined,
+      attachment: sent && { name: sent.file.name, media_type: sent.file.type, size: sent.file.size },
+      reply: answer && {
+        id: answer.id,
+        sender_id: answer.sender_id,
+        text: quote ?? '',
+        kind: answer.attachment ? (answer.attachment.media_type.startsWith('image/') ? 'photo' : 'file') : 'text',
+      },
+    }))
+    draftRef.current = { text: '' }
+    setDraft(draftRef.current)
+    writeChatDraft(userId, chat.id, { text: '' })
+    setAttachment(undefined)
+    setReplyTo(undefined)
     setSendError('')
+    inputRef.current?.focus()
+    if (sent) setSending(true)
     try {
-      if (attachment) {
-        const { file } = attachment
+      if (sent) {
+        const { file } = sent
         // An encrypted file has its own key; the key, the name and the caption go in the message cipher.
         const sealed = await chatEncrypted(chat.id) ? await encryptFile(file) : undefined
         const content = { t: text, ...reply, ...(sealed && { f: { n: file.name, k: sealed.key, i: sealed.iv } }) }
         const message = await withCipher(chat.id, content, (e2e) => e2e && sealed
-          ? sendAttachment(chat.id, sealed.blob, '', clientId, replyTo?.id, { e2e, mediaType: file.type })
-          : sendAttachment(chat.id, file, text, clientId, replyTo?.id))
+          ? sendAttachment(chat.id, sealed.blob, '', clientId, answer?.id, { e2e, mediaType: file.type })
+          : sendAttachment(chat.id, file, text, clientId, answer?.id))
         setIncoming((previous) => previous.has(message.id) ? previous : new Map(previous).set(message.id, message))
       } else {
-        await withCipher(chat.id, { t: text, ...reply }, (e2e) => socket.sendMessage(chat.id, text, clientId, replyTo?.id, e2e))
+        await withCipher(chat.id, { t: text, ...reply }, (e2e) => socket.sendMessage(chat.id, text, clientId, answer?.id, e2e))
       }
-      clearSentDraft(clientId)
-      setReplyTo(undefined)
     } catch (error) {
-      if (draftRef.current.clientId === clientId) setSendError(error instanceof Error ? error.message : 'Не удалось отправить сообщение.')
+      dropFromOutbox(clientId)
+      // What was being sent goes back into the field, unless something new is being typed there.
+      if (!draftRef.current.text) {
+        updateDraft({ text: current.text, clientId })
+        setReplyTo(answer)
+        if (sent) setAttachment({ file: sent.file, preview: sent.preview && URL.createObjectURL(sent.file) })
+      }
+      setSendError(error instanceof Error ? error.message : 'Не удалось отправить сообщение.')
     } finally {
-      setSending(false)
+      if (sent) setSending(false)
     }
   }
 
@@ -561,7 +626,8 @@ function Conversation({ chat, history }: Awaited<ReturnType<typeof loadConversat
         )}
         {historyError && <p className="conversation__feedback" role="alert">{historyError}</p>}
         {messages.length === 0 && <p className="conversation__feedback">Напишите первое сообщение.</p>}
-        <MessageList
+        {decrypting && <div className="conversation__decrypting" role="status" aria-label="Расшифровываем сообщения"><BubblesSkeleton /></div>}
+        {!decrypting && <MessageList
           messages={messages}
           unreadDivider={unreadDivider}
           peerReadThrough={chat.peer ? readThrough[chat.peer.id] : undefined}
@@ -570,11 +636,10 @@ function Conversation({ chat, history }: Awaited<ReturnType<typeof loadConversat
           userId={userId}
           onlineIds={onlineIds}
           handlers={messageHandlers}
-        />
+        />}
       </div>
 
       <div ref={footerRef} className="conversation__footer">
-        {sending && <p className="conversation__feedback" role="status">Отправляется…</p>}
         {sendError && (
           <div className="conversation__feedback conversation__send-error">
             <span role="alert">{sendError}</span>

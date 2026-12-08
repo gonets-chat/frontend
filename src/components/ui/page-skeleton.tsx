@@ -81,6 +81,17 @@ function ChatList() {
   )
 }
 
+/** Grey message bubbles, theirs on the left and yours on the right. */
+export function BubblesSkeleton() {
+  return (
+    <div className="skeleton-bubbles">
+      {(['in', 'in', 'out', 'in', 'out', 'out'] as const).map((side, index) => (
+        <Bone key={index} width={`${[46, 30, 52, 38, 28, 44][index]}%`} height="2.25rem" style={{ alignSelf: side === 'out' ? 'flex-end' : 'flex-start', borderRadius: '1.125rem' }} />
+      ))}
+    </div>
+  )
+}
+
 function Conversation() {
   return (
     <div className="messenger">
@@ -89,11 +100,7 @@ function Conversation() {
           <Avatar size="2.25rem" />
           <div className="skeleton-lines"><Bone width="30%" /><Bone width="20%" height="0.75rem" /></div>
         </Glass>
-        <div className="skeleton-bubbles">
-          {(['in', 'in', 'out', 'in', 'out', 'out'] as const).map((side, index) => (
-            <Bone key={index} width={`${[46, 30, 52, 38, 28, 44][index]}%`} height="2.25rem" style={{ alignSelf: side === 'out' ? 'flex-end' : 'flex-start', borderRadius: '1.125rem' }} />
-          ))}
-        </div>
+        <BubblesSkeleton />
         <Bone height="2.75rem" round />
       </section>
     </div>
