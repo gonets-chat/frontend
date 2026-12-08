@@ -128,9 +128,18 @@ export function PostCard({ post, activity = {}, author, viewerId, reaction, save
     setComment('')
   }
 
+  const authorAvatar = post.community && !post.avatar
+    ? <CommunityAvatar id={post.community} icon={communityIcon(post.community)} />
+    : <ChatAvatar name={post.author} src={post.avatar} />
+
   const authorHeader = (
     <header className="home__post-author">
-      {post.community && !post.avatar ? <CommunityAvatar id={post.community} icon={communityIcon(post.community)} /> : <ChatAvatar name={post.author} src={post.avatar} />}
+      {post.communityName && post.community ? (
+        // The picture leads to the community as the name does; one stop for the keyboard, the name.
+        <Link className="home__post-avatar" to={`/communities/${encodeURIComponent(post.community)}`} tabIndex={-1} aria-hidden="true">
+          {authorAvatar}
+        </Link>
+      ) : authorAvatar}
       <div className="min-w-0">
         <h2 className="m-0 wrap-anywhere">{post.communityName && post.community ? <Link to={`/communities/${encodeURIComponent(post.community)}`}>{post.author}</Link> : post.author}</h2>
       </div>

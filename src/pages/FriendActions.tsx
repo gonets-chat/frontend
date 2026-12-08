@@ -1,6 +1,6 @@
 import { UserCheck } from 'lucide-react'
 import { useFetcher } from 'react-router'
-import { Menu } from 'glisse'
+import { Button, Menu } from 'glisse'
 import type { changeFriendship, Friendship } from './friends-api'
 
 const actions = {
@@ -23,10 +23,24 @@ export function FriendActions({ userId, friendship, inProfile = false, search = 
     <fetcher.Form className="friend-actions flex min-w-0 flex-wrap items-center gap-2" method="post" action="/friends">
       <input type="hidden" name="userId" value={userId} />
       <input type="hidden" name="relationId" value={status.relation_id ?? ''} />
-      {actions[status.status].map(({ value, label }) => (
+      {actions[status.status].map(({ value, label }) => value === 'remove' ? (
+        // Ending a friendship: red liquid glass, not the accent fill of the other actions.
+        <Button
+          key={value}
+          className="friend-actions__remove friend-actions__wide"
+          size="lg"
+          destructive
+          type="submit"
+          name="action"
+          value={value}
+          disabled={busy}
+        >
+          {label}
+        </Button>
+      ) : (
         <button
           key={value}
-          className={`${inProfile ? 'profile__button' : 'friends__find'}${status.status === 'friend' ? ' friend-actions__wide' : ''}`}
+          className={inProfile ? 'profile__button' : 'friends__find'}
           type="submit"
           name="action"
           value={value}
