@@ -1,12 +1,58 @@
 .messenger {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
-  grid-template-rows: minmax(0, 1fr);
+  grid-template-rows: auto minmax(0, 1fr);
   height: 100%;
 }
 
-.messenger[data-connection-notice='true'] {
-  grid-template-rows: auto minmax(0, 1fr);
+.e2e-panel {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem 0.75rem;
+  width: min(100%, var(--app-feed-width));
+  margin: 0.5rem auto 0;
+  padding: 0.625rem 0.875rem;
+  border-radius: 1rem;
+  background: var(--field);
+  font-size: 0.875rem;
+  line-height: 1.4;
+}
+
+.e2e-dialog__text {
+  color: var(--text-muted);
+  font-size: 0.875rem;
+  line-height: 1.5;
+}
+
+.e2e-dialog__error {
+  color: light-dark(#a82426, #ffaaa7);
+  font-size: 0.875rem;
+}
+
+.e2e-dialog__forgot {
+  justify-self: start;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--text-muted);
+  font: inherit;
+  font-size: 0.8125rem;
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+.message-row__locked {
+  color: var(--text-muted);
+  font-size: 0.875rem;
+  font-style: italic;
+}
+
+.message-row__photo-wait {
+  display: block;
+  width: 12rem;
+  height: 9rem;
+  background: color-mix(in srgb, currentColor 8%, transparent);
 }
 
 .messenger__connection {

@@ -20,6 +20,7 @@ import type { ChatMessage, loadConversation, MessagePage, Person } from './messe
 import type { MessengerState } from './ChatListPage'
 import { useTyping } from './use-typing'
 import { usePresence } from './use-chat-presence'
+import { chatEncrypted, encryptFile, useE2E, withCipher } from '../app/e2e'
 
 function participantsWord(count: number) {
   const last = count % 10
@@ -112,6 +113,14 @@ function Conversation({ chat, history }: Awaited<ReturnType<typeof loadConversat
   // Whose profile window is open: the person in a direct chat, or a member of a group.
   const [profileOf, setProfileOf] = useState<Person>()
   const revalidator = useRevalidator()
+  // New messages here are encrypted when every member has turned encryption on.
+  const { status: e2eState } = useE2E()
+  const [encrypted, setEncrypted] = useState(false)
+  useEffect(() => {
+    let alive = true
+    void chatEncrypted(chat.id, true).then((value) => { if (alive) setEncrypted(value) }, () => undefined)
+    return () => { alive = false }
+  }, [chat.id, chat.members, e2eState])
 
   // Members or the title of this group changed (maybe by someone else): read the chat again.
   useEffect(() => socket.subscribeChatChanged((changedId) => {
@@ -439,6 +448,8 @@ function Conversation({ chat, history }: Awaited<ReturnType<typeof loadConversat
     const current = draftRef.current
     const text = current.text.trim()
     if (sendBlocked) return
+    const quote = replyTo && (replyTo.text || (replyTo.attachment?.media_type.startsWith('image/') ? 'Фото' : replyTo.attachment?.name) || '').slice(0, 200)
+    const reply = replyTo ? { r: quote } : {}
 
     const clientId = current.clientId ?? crypto.randomUUID()
     updateDraft({ ...current, clientId })
@@ -447,10 +458,16 @@ function Conversation({ chat, history }: Awaited<ReturnType<typeof loadConversat
     setSendError('')
     try {
       if (attachment) {
-        const message = await sendAttachment(chat.id, attachment.file, text, clientId, replyTo?.id)
+        const { file } = attachment
+        // An encrypted file has its own key; the key, the name and the caption go in the message cipher.
+        const sealed = await chatEncrypted(chat.id) ? await encryptFile(file) : undefined
+        const content = { t: text, ...reply, ...(sealed && { f: { n: file.name, k: sealed.key, i: sealed.iv } }) }
+        const message = await withCipher(chat.id, content, (e2e) => e2e && sealed
+          ? sendAttachment(chat.id, sealed.blob, '', clientId, replyTo?.id, { e2e, mediaType: file.type })
+          : sendAttachment(chat.id, file, text, clientId, replyTo?.id))
         setIncoming((previous) => previous.has(message.id) ? previous : new Map(previous).set(message.id, message))
       } else {
-        await socket.sendMessage(chat.id, text, clientId, replyTo?.id)
+        await withCipher(chat.id, { t: text, ...reply }, (e2e) => socket.sendMessage(chat.id, text, clientId, replyTo?.id, e2e))
       }
       clearSentDraft(clientId)
       setReplyTo(undefined)
@@ -606,7 +623,7 @@ function Conversation({ chat, history }: Awaited<ReturnType<typeof loadConversat
               name="text"
               maxLength={messageLimit}
               aria-label="Сообщение"
-              placeholder="Написать сообщение…"
+              placeholder={encrypted ? 'Зашифрованное сообщение…' : 'Написать сообщение…'}
               rows={1}
               readOnly={sending && Boolean(attachment)}
               value={draft.text}
