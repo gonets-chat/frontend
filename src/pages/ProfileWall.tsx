@@ -1,8 +1,6 @@
 import { useEffect, useState } from 'react'
-import type { FormEvent } from 'react'
-import { Glass } from 'glisse'
 import { ChatAvatar } from '../components/ui/chat-avatar'
-import { FeedIcon } from '../components/ui/feed-icon'
+import { PostComposer } from '../components/ui/post-composer'
 import { PostCard } from './FeedPostCard'
 import { feedPost, getUserPosts, publishPost, setPostBookmark, setPostLike } from './home-feed'
 import type { FeedPost, ServerReaction } from './home-feed'
@@ -10,7 +8,6 @@ import { personName } from './messenger-api'
 import type { Person } from './messenger-api'
 import './home-page.css'
 
-const postLimit = 4_000
 
 /** The posts on someone's page, newest first; on your own page, a field to write one above them. */
 export function ProfileWall({ person, own }: { person: Person; own: boolean }) {
@@ -21,8 +18,6 @@ export function ProfileWall({ person, own }: { person: Person; own: boolean }) {
   const [loading, setLoading] = useState(true)
   const [failed, setFailed] = useState(false)
   const [attempt, setAttempt] = useState(0)
-  const [draft, setDraft] = useState('')
-  const [posting, setPosting] = useState(false)
   const [notice, setNotice] = useState('')
   const [reactions, setReactions] = useState<Record<string, ServerReaction>>({})
   const [bookmarks, setBookmarks] = useState<Record<string, boolean>>({})
@@ -59,21 +54,10 @@ export function ProfileWall({ person, own }: { person: Person; own: boolean }) {
     }
   }
 
-  async function publish(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault()
-    const text = draft.trim()
-    if (posting || !text || text.length > postLimit) return
-    setPosting(true)
+  async function publish(content: string, photos: Blob[]) {
     setNotice('')
-    try {
-      const post = await publishPost(text)
-      setPosts((current) => [feedPost(post), ...current])
-      setDraft((current) => current === draft ? '' : current)
-    } catch {
-      setNotice('Не удалось опубликовать запись. Текст остался в поле ввода.')
-    } finally {
-      setPosting(false)
-    }
+    const post = await publishPost(content, photos)
+    setPosts((current) => [feedPost(post), ...current])
   }
 
   async function changeLike(id: string, liked: boolean) {
@@ -95,13 +79,7 @@ export function ProfileWall({ person, own }: { person: Person; own: boolean }) {
     <section className="profile-wall" aria-labelledby="profile-wall-title">
       <h2 className="profile-wall__title m-0" id="profile-wall-title">{own ? 'Мои записи' : 'Записи'}</h2>
       {own && (
-        <Glass variant="regular" className="home__composer profile-wall__composer">
-          <form className="home__composer-form" onSubmit={publish}>
-            <ChatAvatar name={author} src={person.avatar_url} />
-            <textarea aria-label="Написать пост" placeholder="Написать пост" maxLength={postLimit} rows={1} value={draft} onChange={(event) => setDraft(event.currentTarget.value)} />
-            <button className="home__publish" type="submit" disabled={posting || !draft.trim()} aria-label="Опубликовать" title="Опубликовать"><FeedIcon kind="send" /></button>
-          </form>
-        </Glass>
+        <PostComposer className="profile-wall__composer" avatar={<ChatAvatar name={author} src={person.avatar_url} />} onPublish={publish} />
       )}
       {notice && <p className="home__notice" role="status">{notice}</p>}
       <div className="home__posts">

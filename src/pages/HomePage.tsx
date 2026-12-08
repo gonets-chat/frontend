@@ -1,9 +1,7 @@
 import { useEffect, useState } from 'react'
-import type { FormEvent } from 'react'
 import { Link, useLoaderData, useRevalidator } from 'react-router'
-import { Glass } from 'glisse'
 import { ChatAvatar } from '../components/ui/chat-avatar'
-import { FeedIcon } from '../components/ui/feed-icon'
+import { PostComposer } from '../components/ui/post-composer'
 import { CommunityAvatar } from './CommunityAvatar'
 import { communityIcon } from './community-list'
 import type { CommunityListItem } from './community-list'
@@ -15,7 +13,6 @@ import type { Person } from './messenger-api'
 import { useChatPresence } from './use-chat-presence'
 import './home-page.css'
 
-const postLimit = 4_000
 export function HomePage() {
   const { friends, feed, communities, migrationFailed } = useLoaderData<typeof loadHome>()
   const presence = useChatPresence('friends')
@@ -33,9 +30,7 @@ function Feed({ feed, communities, migrationFailed, online }: {
   const [published, setPublished] = useState<FeedPost[]>([])
   const [older, setOlder] = useState<{ posts: FeedPost[]; next: string | null }>()
   const [reactions, setReactions] = useState<Record<string, ServerReaction>>({})
-  const [posting, setPosting] = useState(false)
   const [loadingOlder, setLoadingOlder] = useState(false)
-  const [draft, setDraft] = useState('')
   // The saved-posts view has no button on the feed for now; its loading code stays for when it returns.
   const [savedView] = useState(false)
   const [savedPage, setSavedPage] = useState<{ posts: FeedPost[]; next: string | null }>()
@@ -65,21 +60,10 @@ function Feed({ feed, communities, migrationFailed, online }: {
     return () => controller.abort()
   }, [savedView, savedAttempt])
 
-  async function publish(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault()
-    const text = draft.trim()
-    if (posting || !text || text.length > postLimit) return
-    setPosting(true)
+  async function publish(content: string, photos: Blob[]) {
     setNotice('')
-    try {
-      const post = await publishPost(text)
-      setPublished((current) => [feedPost(post), ...current])
-      setDraft((current) => current === draft ? '' : current)
-    } catch {
-      setNotice('Не удалось опубликовать пост. Текст остался в поле ввода.')
-    } finally {
-      setPosting(false)
-    }
+    const post = await publishPost(content, photos)
+    setPublished((current) => [feedPost(post), ...current])
   }
 
   async function loadOlder() {
@@ -134,13 +118,7 @@ function Feed({ feed, communities, migrationFailed, online }: {
         <section className="home__feed" aria-labelledby="home-title">
           <h1 id="home-title" className="sr-only">Лента</h1>
           {!savedView && (
-            <Glass variant="regular" className="home__composer">
-              <form className="home__composer-form" onSubmit={publish}>
-                <ChatAvatar name={author} src={avatar} />
-                <textarea aria-label="Написать пост" placeholder="Написать пост" maxLength={postLimit} rows={1} value={draft} onChange={(event) => setDraft(event.currentTarget.value)} />
-                <button className="home__publish" type="submit" disabled={posting || !draft.trim()} aria-label="Опубликовать" title="Опубликовать"><FeedIcon kind="send" /></button>
-              </form>
-            </Glass>
+            <PostComposer avatar={<ChatAvatar name={author} src={avatar} />} onPublish={publish} />
           )}
           {notice && <p className="home__notice" role="status">{notice}</p>}
           {migrationFailed && <p className="home__notice" role="status">

@@ -1,4 +1,5 @@
 import type { LoaderFunctionArgs } from 'react-router'
+import { photoForm } from './home-feed'
 import type { ServerFeed, ServerPost } from './home-feed'
 import { apiRequest, MessengerApiError, withSession } from './messenger-api'
 import type { Person } from './messenger-api'
@@ -65,7 +66,10 @@ export function setCommunitySubscription(slug: string, subscribed: boolean) {
   return apiRequest<CommunityProfile>(communityPath(slug) + '/subscription', { method: subscribed ? 'PUT' : 'DELETE' })
 }
 
-export function publishCommunityPost(slug: string, content: string) {
+export function publishCommunityPost(slug: string, content: string, photos: Blob[] = []) {
+  if (photos.length) {
+    return apiRequest<ServerPost>(communityPath(slug) + '/posts/photos', { method: 'POST', body: photoForm(content, photos) })
+  }
   return apiRequest<ServerPost>(communityPath(slug) + '/posts', {
     method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ content }),
   })

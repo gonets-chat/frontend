@@ -25,7 +25,9 @@ export function PostCard({ post, activity = {}, author, viewerId, reaction, save
   showComments?: boolean
 }) {
   // The button that opened the photo; focus goes back to it when the photo closes.
-  const [photoOpener, setPhotoOpener] = useState<HTMLElement | null>(null)
+  // The photo open over the window, and the button that opened it (focus goes back there).
+  const [openPhoto, setOpenPhoto] = useState<{ src: string; opener: HTMLElement }>()
+  const photos = post.images?.length ? post.images : post.image ? [post.image] : []
   // Comments sit under the post on pages that always show them; elsewhere they open in a window with the post.
   const [expanded, setExpanded] = useState(showComments)
   const [windowOpen, setWindowOpen] = useState(false)
@@ -161,12 +163,8 @@ export function PostCard({ post, activity = {}, author, viewerId, reaction, save
   return (
     <article className="home__post">
       {authorHeader}
-      {post.image && (
-        <button className="home__post-photo" type="button" aria-label="Открыть фото" onClick={(event) => setPhotoOpener(event.currentTarget)}>
-          <img className="home__post-image" src={post.image} alt={post.imageAlt ?? ''} width="1000" height="563" />
-        </button>
-      )}
-      {photoOpener && post.image && <PhotoViewer photo={{ src: post.image, alt: post.imageAlt ?? '', opener: photoOpener }} onClose={() => setPhotoOpener(null)} />}
+      <PostPhotos photos={photos} alt={post.imageAlt ?? ''} onOpen={(src, opener) => setOpenPhoto({ src, opener })} />
+      {openPhoto && <PhotoViewer photo={{ src: openPhoto.src, alt: post.imageAlt ?? '', opener: openPhoto.opener }} onClose={() => setOpenPhoto(undefined)} />}
       <p className="home__post-text m-0 wrap-anywhere whitespace-pre-wrap">{post.text}</p>
       {reactions}
       {bookmarkError && <p className="home__notice" role="alert">{bookmarkError}</p>}
@@ -185,7 +183,7 @@ export function PostCard({ post, activity = {}, author, viewerId, reaction, save
               {authorHeader}
               <ModalClose aria-label="Закрыть" />
             </div>
-            {post.image && <img className="home__post-image post-window__image" src={post.image} alt={post.imageAlt ?? ''} width="1000" height="563" />}
+            <PostPhotos photos={photos} alt={post.imageAlt ?? ''} onOpen={(src, opener) => setOpenPhoto({ src, opener })} />
             <p className="home__post-text m-0 wrap-anywhere whitespace-pre-wrap">{post.text}</p>
             {reactions}
             {bookmarkError && <p className="home__notice" role="alert">{bookmarkError}</p>}
@@ -194,5 +192,32 @@ export function PostCard({ post, activity = {}, author, viewerId, reaction, save
         </Modal>
       )}
     </article>
+  )
+}
+
+/** A post's photos: one across the whole post, more in a grid of squares; a press opens one large. */
+function PostPhotos({ photos, alt, onOpen }: {
+  photos: string[]
+  alt: string
+  onOpen: (src: string, opener: HTMLElement) => void
+}) {
+  if (!photos.length) return null
+  if (photos.length === 1) {
+    return (
+      <button className="home__post-photo" type="button" aria-label="Открыть фото" onClick={(event) => onOpen(photos[0]!, event.currentTarget)}>
+        <img className="home__post-image" src={photos[0]} alt={alt} loading="lazy" />
+      </button>
+    )
+  }
+  return (
+    <ul className="home__post-gallery m-0 list-none p-0" data-count={photos.length > 4 ? 'many' : photos.length} aria-label={`Фото: ${photos.length}`}>
+      {photos.map((src, index) => (
+        <li key={src}>
+          <button type="button" aria-label={`Открыть фото ${index + 1} из ${photos.length}`} onClick={(event) => onOpen(src, event.currentTarget)}>
+            <img src={src} alt="" loading="lazy" />
+          </button>
+        </li>
+      ))}
+    </ul>
   )
 }
