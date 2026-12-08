@@ -5,6 +5,9 @@ import { notificationPermission, notificationsSupported, playMessageSound, readP
 import { setAccountAvatar, useAccount } from '../app/use-account-name'
 import { ChatAvatar } from '../components/ui/chat-avatar'
 import { ProfileForm, SecurityForms } from './ProfileSettings'
+import { useE2E } from '../app/e2e'
+import { E2EDialog } from './E2EPanel'
+import { useE2EStart } from './use-e2e-start'
 import { changeAvatar, removeAvatar } from './profile-api'
 import { accents, applyAccent, applyWallpaper, applyWallpaperOpacity, readAccent, readWallpaper, readWallpaperOpacity, wallpaperOpacityRange, wallpapers } from '../components/ui/appearance'
 import { applyEffects, readEffects } from '../components/ui/display'
@@ -226,4 +229,34 @@ export function InterfaceSection() {
 
 export function SecuritySection() {
   return <SecurityForms />
+}
+
+const encryptionState = {
+  loading: 'Проверяем…',
+  none: 'Выключено. Новые сообщения уходят открытым текстом.',
+  locked: 'Включено, но ключа в этом браузере нет: введите пароль ключа, чтобы читать зашифрованные сообщения.',
+  ready: 'Включено. В чатах, где шифрование включили все участники, новые сообщения могут прочитать только их участники.',
+} as const
+
+export function EncryptionSection() {
+  const { status } = useE2E()
+  const [dialog, setDialog] = useState<'create' | 'unlock' | 'reset'>()
+  useE2EStart()
+
+  return (
+    <Glass variant="regular" role="region" className="settings__card settings__encryption" aria-labelledby="settings-encryption">
+      <h2 id="settings-encryption" className="settings__heading m-0">Сквозное шифрование</h2>
+      <p className="settings__muted m-0" role="status">{encryptionState[status]}</p>
+      <p className="settings__muted m-0">
+        Ключ хранится в браузере, его копия — на сервере под отдельным паролем, который сервер не знает.
+        Новый ключ делает старые зашифрованные сообщения нечитаемыми.
+      </p>
+      <div className="settings__actions">
+        {status === 'none' && <Button variant="filled" onClick={() => setDialog('create')}>Включить</Button>}
+        {status === 'locked' && <Button variant="filled" onClick={() => setDialog('unlock')}>Ввести пароль ключа</Button>}
+        {(status === 'locked' || status === 'ready') && <Button destructive onClick={() => setDialog('reset')}>Создать новый ключ</Button>}
+      </div>
+      {dialog && <E2EDialog mode={dialog} onClose={() => setDialog(undefined)} onReset={() => setDialog('reset')} />}
+    </Glass>
+  )
 }
