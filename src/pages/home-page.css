@@ -201,8 +201,114 @@
   display: block;
   width: 100%;
   height: auto;
-  aspect-ratio: 16 / 10;
+  /* A photo keeps its own shape, only not taller than most of the screen. */
+  max-height: min(75vh, 36rem);
   object-fit: cover;
+  background: color-mix(in srgb, var(--text-strong) 6%, transparent);
+}
+
+/* Two or more photos: squares edge to edge across the post, as VK lays them out. */
+.home__post-gallery {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 2px;
+  width: calc(100% + 2 * var(--post-padding));
+  margin-inline: calc(-1 * var(--post-padding));
+}
+
+.home__post-gallery[data-count='3'] > :first-child {
+  grid-column: 1 / -1;
+}
+
+.home__post-gallery[data-count='3'] > :first-child img {
+  aspect-ratio: 2 / 1;
+}
+
+.home__post-gallery[data-count='many'] {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+.home__post-gallery button {
+  display: block;
+  width: 100%;
+  padding: 0;
+  border: 0;
+  background: none;
+  cursor: zoom-in;
+}
+
+.home__post-gallery img {
+  display: block;
+  width: 100%;
+  aspect-ratio: 1;
+  object-fit: cover;
+  background: color-mix(in srgb, var(--text-strong) 6%, transparent);
+}
+
+/* The photo button beside the send button, and the chosen photos under the field. */
+.home__attach {
+  display: grid;
+  width: 2.25rem;
+  aspect-ratio: 1;
+  flex: none;
+  place-items: center;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  color: var(--text-muted);
+  cursor: pointer;
+}
+
+.home__attach:hover:not(:disabled) {
+  color: var(--accent);
+}
+
+.home__attach:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+
+.home__composer-photos {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  padding: 0 0.5rem 0.5rem;
+}
+
+.home__composer-photo {
+  position: relative;
+  width: 4.5rem;
+  aspect-ratio: 1;
+  overflow: hidden;
+  border-radius: 0.75rem;
+  background: color-mix(in srgb, var(--text-strong) 8%, transparent);
+}
+
+.home__composer-photo[data-loading] {
+  animation: skeleton-shine 1.4s ease-in-out infinite;
+}
+
+.home__composer-photo img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.home__composer-photo button {
+  position: absolute;
+  inset-block-start: 0.25rem;
+  inset-inline-end: 0.25rem;
+  display: grid;
+  width: 1.375rem;
+  height: 1.375rem;
+  place-items: center;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: rgb(0 0 0 / 0.6);
+  color: #fff;
+  cursor: pointer;
 }
 
 .home__reactions {
@@ -490,11 +596,6 @@
   padding: 0;
 }
 
-.post-window__post .home__post-image {
-  width: calc(100% + 2 * var(--post-padding));
-  max-width: none;
-  margin-inline: calc(-1 * var(--post-padding));
-}
 
 .post-window__post .home__comments {
   margin-block-start: 0.25rem;

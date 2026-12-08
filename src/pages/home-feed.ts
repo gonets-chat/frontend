@@ -14,6 +14,8 @@ export type FeedPost = {
   communityName?: string
   image?: string
   imageAlt?: string
+  /** The pictures of a post from the server, in order. */
+  images?: string[]
   likes?: number
   demo?: boolean
   server?: boolean
@@ -26,6 +28,8 @@ export type ServerReaction = { likes_count: number; liked: boolean }
 export type ServerPost = ServerReaction & {
   id: string; content: string; author: Person; created_at: string; comments_count: number; saved: boolean
   community?: { slug: string; name: string; avatar_url: string | null } | null
+  /** Links to the post's pictures, in order. */
+  images?: string[]
 }
 export type ServerFeed = { viewer: Person; items: ServerPost[]; next_before: string | null }
 
@@ -55,10 +59,21 @@ export function getUserPosts(userId: string, signal?: AbortSignal, before?: stri
   return apiRequest<ServerFeed>('/feed/users/' + encodeURIComponent(userId) + suffix, { signal })
 }
 
-export function publishPost(content: string) {
-  return apiRequest<ServerPost>('/posts', {
-    method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ content }),
-  })
+/** A post of text, pictures or both; pictures go as a form, as the server takes files. */
+export function publishPost(content: string, photos: Blob[] = []) {
+  if (!photos.length) {
+    return apiRequest<ServerPost>('/posts', {
+      method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ content }),
+    })
+  }
+  return apiRequest<ServerPost>('/posts/photos', { method: 'POST', body: photoForm(content, photos) })
+}
+
+export function photoForm(content: string, photos: Blob[]) {
+  const body = new FormData()
+  body.set('content', content)
+  photos.forEach((photo, index) => body.append('files', photo, `photo-${index + 1}.jpg`))
+  return body
 }
 
 export function setPostLike(id: string, liked: boolean) {
@@ -71,7 +86,7 @@ export function feedPost(post: ServerPost): FeedPost {
     avatar: post.community ? post.community.avatar_url : post.author.avatar_url,
     community: post.community?.slug, communityName: post.community?.name,
     createdAt: post.created_at, likes: post.likes_count, liked: post.liked, server: true,
-    saved: post.saved, commentsCount: post.comments_count,
+    saved: post.saved, commentsCount: post.comments_count, images: post.images ?? [],
   }
 }
 

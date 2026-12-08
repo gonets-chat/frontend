@@ -1,11 +1,10 @@
 import { useEffect, useState } from 'react'
-import type { FormEvent } from 'react'
 import { Glass } from 'glisse'
 import { Link } from 'react-router'
 import { Pencil } from 'lucide-react'
 import { CommunityEditor } from './CommunityEditor'
 import { ChatAvatar } from '../components/ui/chat-avatar'
-import { FeedIcon } from '../components/ui/feed-icon'
+import { PostComposer } from '../components/ui/post-composer'
 import { ProfileHeader } from '../components/ui/profile-header'
 import { CommunityAvatar } from './CommunityAvatar'
 import { communityIcon } from './community-list'
@@ -20,8 +19,6 @@ export function LiveCommunity({ initial, feed }: { initial: CommunityProfile; fe
   const [community, setCommunity] = useState(initial)
   const [posts, setPosts] = useState(feed.items)
   const [cursor, setCursor] = useState(feed.next_before)
-  const [draft, setDraft] = useState('')
-  const [publishing, setPublishing] = useState(false)
   const [subscribing, setSubscribing] = useState(false)
   const [editing, setEditing] = useState(false)
   const [loading, setLoading] = useState(false)
@@ -63,21 +60,10 @@ export function LiveCommunity({ initial, feed }: { initial: CommunityProfile; fe
     }
   }
 
-  async function publish(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault()
-    const text = draft.trim()
-    if (!text || publishing) return
-    setPublishing(true)
+  async function publish(content: string, photos: Blob[]) {
     setNotice('')
-    try {
-      const post = await publishCommunityPost(community.slug, text)
-      setPosts((current) => [post, ...current])
-      setDraft((current) => current === draft ? '' : current)
-    } catch {
-      setNotice('Не удалось опубликовать запись. Текст остался в поле ввода.')
-    } finally {
-      setPublishing(false)
-    }
+    const post = await publishCommunityPost(community.slug, content, photos)
+    setPosts((current) => [post, ...current])
   }
 
   async function loadOlder() {
@@ -120,13 +106,12 @@ export function LiveCommunity({ initial, feed }: { initial: CommunityProfile; fe
       <div className="community__layout">
         <Glass variant="regular" role="region" className="community__panel" aria-labelledby="community-live-posts">
           <header className="community__toolbar"><h2 id="community-live-posts" className="m-0">Публикации</h2></header>
-          {community.can_publish && <Glass variant="regular" className="home__composer">
-            <form className="home__composer-form" onSubmit={publish}>
-              <CommunityAvatar id={community.slug} icon={communityIcon(community.slug)} src={community.avatar_url} />
-              <textarea aria-label="Запись сообщества" placeholder="Написать от имени сообщества" maxLength={4000} rows={1} value={draft} onChange={(event) => setDraft(event.currentTarget.value)} />
-              <button className="home__publish" type="submit" aria-label="Опубликовать запись" disabled={publishing || !draft.trim()}><FeedIcon kind="send" /></button>
-            </form>
-          </Glass>}
+          {community.can_publish && <PostComposer
+            avatar={<CommunityAvatar id={community.slug} icon={communityIcon(community.slug)} src={community.avatar_url} />}
+            label="Запись сообщества"
+            placeholder="Написать от имени сообщества"
+            onPublish={publish}
+          />}
           <div className="home__posts">
             {posts.map((post) => <PostCard
               key={post.id} post={feedPost(post)} author={author} viewerId={feed.viewer.id} saved={post.saved}
