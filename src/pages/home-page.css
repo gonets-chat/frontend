@@ -170,6 +170,12 @@
   gap: 0.625rem;
 }
 
+.home__post-avatar {
+  display: inline-flex;
+  flex: none;
+  border-radius: 50%;
+}
+
 .home__post-author > .min-w-0 {
   flex: 1;
 }
