@@ -21,6 +21,11 @@ function canGroupMessages(
     Math.abs(Date.parse(next.created_at) - Date.parse(previous.created_at)) <= messageGroupInterval)
 }
 
+/** A message keeps its row from the moment it's sent to when the server's copy replaces it. */
+function rowKey(message: ChatMessage) {
+  return message.client_id ? `c:${message.sender_id}:${message.client_id}` : message.id
+}
+
 function isPhoto(message: ChatMessage) {
   return Boolean(message.attachment?.media_type.startsWith('image/'))
 }
@@ -107,7 +112,7 @@ export const MessageList = memo(function MessageList({ messages, unreadDivider, 
       {messageRuns(messages, unreadDivider).map((run) => {
         const first = messages[run[0]]
         return (
-          <Fragment key={first.id}>
+          <Fragment key={rowKey(first)}>
             {first.id === unreadDivider && <li className="conversation__unread-divider">Непрочитанные сообщения</li>}
             {run.map((index) => {
               const message = messages[index]
@@ -115,7 +120,7 @@ export const MessageList = memo(function MessageList({ messages, unreadDivider, 
               const joinedBefore = canGroupMessages(messages[index - 1], message, unreadDivider)
               return (
                 <MessageRow
-                  key={message.id}
+                  key={rowKey(message)}
                   message={message}
                   outgoing={outgoing}
                   joinedBefore={joinedBefore}
@@ -245,14 +250,13 @@ const MessageRow = memo(function MessageRow({ message: original, outgoing, joine
           </span>
         </div>
       </div>
-      {!message.pending && <>
-      <button className="message-row__reply" type="button" aria-label="Ответить" title="Ответить" onClick={() => handlers.reply(message)}>
+      {/* On their way the buttons keep their place, hidden, so the bubble doesn't move when it arrives. */}
+      <button className="message-row__reply" type="button" aria-label="Ответить" title="Ответить" disabled={message.pending} onClick={() => handlers.reply(message)}>
         <CornerUpLeft size={16} aria-hidden="true" />
       </button>
-      <button className="message-row__actions" type="button" aria-haspopup="dialog" aria-label="Действия с сообщением" onClick={(event) => handlers.openActions(message, event.currentTarget)}>
+      <button className="message-row__actions" type="button" aria-haspopup="dialog" aria-label="Действия с сообщением" disabled={message.pending} onClick={(event) => handlers.openActions(message, event.currentTarget)}>
         <span aria-hidden="true">⋯</span>
       </button>
-      </>}
     </li>
   )
 })
