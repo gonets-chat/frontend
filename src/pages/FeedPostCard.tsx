@@ -12,7 +12,7 @@ import { communityIcon } from './community-list'
 import type { FeedPost, PostActivity, ServerReaction } from './home-feed'
 import './home-page.css'
 
-export function PostCard({ post, activity = {}, author, viewerId, reaction, saved, onChange, onServerLike, onServerBookmark, showComments = false }: {
+export function PostCard({ post, activity = {}, author, viewerId, reaction, saved, onChange, onServerLike, onServerBookmark, onDelete, showComments = false }: {
   post: FeedPost
   activity?: PostActivity
   author: string
@@ -22,6 +22,8 @@ export function PostCard({ post, activity = {}, author, viewerId, reaction, save
   onChange?: (update: (activity: PostActivity) => PostActivity) => void
   onServerLike?: (id: string, liked: boolean) => Promise<void>
   onServerBookmark?: (id: string, saved: boolean) => Promise<void>
+  /** Deletes the post on the server and takes it off the page. */
+  onDelete?: (id: string) => Promise<void>
   showComments?: boolean
 }) {
   // The button that opened the photo; focus goes back to it when the photo closes.
@@ -39,6 +41,9 @@ export function PostCard({ post, activity = {}, author, viewerId, reaction, save
   const [comment, setComment] = useState('')
   const [liking, setLiking] = useState(false)
   const [animateLike, setAnimateLike] = useState(false)
+  const [confirmDelete, setConfirmDelete] = useState(false)
+  const [deleting, setDeleting] = useState(false)
+  const [deleteError, setDeleteError] = useState('')
   const comments = activity.comments ?? []
   const liked = post.server ? reaction?.liked ?? Boolean(post.liked) : Boolean(activity.liked)
   const likes = post.server ? reaction?.likes_count ?? post.likes ?? 0 : (post.likes ?? 0) + Number(liked)
@@ -102,6 +107,18 @@ export function PostCard({ post, activity = {}, author, viewerId, reaction, save
     }
   }
 
+  async function remove() {
+    if (deleting || !onDelete) return
+    setDeleting(true)
+    setDeleteError('')
+    try {
+      await onDelete(post.id)
+    } catch {
+      setDeleteError('Не удалось удалить запись. Попробуйте ещё раз.')
+      setDeleting(false)
+    }
+  }
+
   function reply(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
     const text = comment.trim()
@@ -117,7 +134,22 @@ export function PostCard({ post, activity = {}, author, viewerId, reaction, save
       <div className="min-w-0">
         <h2 className="m-0 wrap-anywhere">{post.communityName && post.community ? <Link to={`/communities/${encodeURIComponent(post.community)}`}>{post.author}</Link> : post.author}</h2>
       </div>
+      {post.canDelete && onDelete && !confirmDelete && (
+        <button className="home__post-delete" type="button" aria-label="Удалить запись" title="Удалить запись" onClick={() => setConfirmDelete(true)}><FeedIcon kind="trash" /></button>
+      )}
     </header>
+  )
+
+  const deleteConfirm = confirmDelete && (
+    <div className="home__post-confirm" role="group" aria-label="Удаление записи">
+      <span>Удалить запись?</span>
+      <button className="home__link home__link--danger" type="button" disabled={deleting} onClick={() => void remove()}>{deleting ? 'Удаляем…' : 'Удалить'}</button>
+      <button className="home__link" type="button" disabled={deleting} onClick={() => {
+        setConfirmDelete(false)
+        setDeleteError('')
+      }}>Отмена</button>
+      {deleteError && <p className="m-0 w-full" role="alert">{deleteError}</p>}
+    </div>
   )
 
   const reactions = (
@@ -163,6 +195,7 @@ export function PostCard({ post, activity = {}, author, viewerId, reaction, save
   return (
     <article className="home__post">
       {authorHeader}
+      {deleteConfirm}
       <PostPhotos photos={photos} alt={post.imageAlt ?? ''} onOpen={(src, opener) => setOpenPhoto({ src, opener })} />
       {openPhoto && <PhotoViewer photo={{ src: openPhoto.src, alt: post.imageAlt ?? '', opener: openPhoto.opener }} onClose={() => setOpenPhoto(undefined)} />}
       <p className="home__post-text m-0 wrap-anywhere whitespace-pre-wrap">{post.text}</p>
@@ -183,6 +216,7 @@ export function PostCard({ post, activity = {}, author, viewerId, reaction, save
               {authorHeader}
               <ModalClose aria-label="Закрыть" />
             </div>
+            {deleteConfirm}
             <PostPhotos photos={photos} alt={post.imageAlt ?? ''} onOpen={(src, opener) => setOpenPhoto({ src, opener })} />
             <p className="home__post-text m-0 wrap-anywhere whitespace-pre-wrap">{post.text}</p>
             {reactions}

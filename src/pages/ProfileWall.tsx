@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react'
 import { ChatAvatar } from '../components/ui/chat-avatar'
 import { PostComposer } from '../components/ui/post-composer'
 import { PostCard } from './FeedPostCard'
-import { feedPost, getUserPosts, publishPost, setPostBookmark, setPostLike } from './home-feed'
+import { deletePost, feedPost, getUserPosts, publishPost, setPostBookmark, setPostLike } from './home-feed'
 import type { FeedPost, ServerReaction } from './home-feed'
 import { personName } from './messenger-api'
 import type { Person } from './messenger-api'
@@ -70,6 +70,11 @@ export function ProfileWall({ person, own }: { person: Person; own: boolean }) {
     }
   }
 
+  async function removePost(id: string) {
+    await deletePost(id)
+    setPosts((current) => current.filter((post) => post.id !== id))
+  }
+
   async function changeBookmark(id: string, saved: boolean) {
     const result = await setPostBookmark(id, saved)
     setBookmarks((current) => ({ ...current, [id]: result.saved }))
@@ -93,6 +98,7 @@ export function ProfileWall({ person, own }: { person: Person; own: boolean }) {
             saved={bookmarks[post.id] ?? post.saved}
             onServerLike={changeLike}
             onServerBookmark={changeBookmark}
+            onDelete={removePost}
           />
         ))}
         {failed && (

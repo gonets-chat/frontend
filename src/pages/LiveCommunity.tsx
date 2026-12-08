@@ -11,7 +11,7 @@ import { communityIcon } from './community-list'
 import { getCommunityMembers, getCommunityPage, publishCommunityPost, setCommunitySubscription } from './community-data'
 import type { CommunityMembers, CommunityProfile } from './community-data'
 import { PostCard } from './FeedPostCard'
-import { feedPost, setPostBookmark, setPostLike } from './home-feed'
+import { deletePost, feedPost, setPostBookmark, setPostLike } from './home-feed'
 import type { ServerFeed, ServerPost } from './home-feed'
 import { personName } from './messenger-api'
 
@@ -117,6 +117,10 @@ export function LiveCommunity({ initial, feed }: { initial: CommunityProfile; fe
               key={post.id} post={feedPost(post)} author={author} viewerId={feed.viewer.id} saved={post.saved}
               onServerBookmark={async (id, saved) => updatePost(id, await setPostBookmark(id, saved))}
               onServerLike={changeLike}
+              onDelete={async (id) => {
+                await deletePost(id)
+                setPosts((current) => current.filter((item) => item.id !== id))
+              }}
             />)}
             {!posts.length && <p className="community__empty m-0">Публикаций пока нет.</p>}
             {cursor && <button className="home__link" type="button" disabled={loading} onClick={() => void loadOlder()}>Более ранние записи</button>}

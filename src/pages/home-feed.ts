@@ -1,4 +1,5 @@
 import type { LoaderFunctionArgs } from 'react-router'
+import { clearCache } from '../app/loader-cache'
 import { apiRequest, MessengerApiError, personName, withSession } from './messenger-api'
 import { getFriends } from './friends-api'
 import type { Person } from './messenger-api'
@@ -22,6 +23,8 @@ export type FeedPost = {
   liked?: boolean
   saved?: boolean
   commentsCount?: number
+  /** The viewer may delete it: their own post or one in a community they own. */
+  canDelete?: boolean
 }
 
 export type ServerReaction = { likes_count: number; liked: boolean }
@@ -30,6 +33,7 @@ export type ServerPost = ServerReaction & {
   community?: { slug: string; name: string; avatar_url: string | null } | null
   /** Links to the post's pictures, in order. */
   images?: string[]
+  can_delete?: boolean
 }
 export type ServerFeed = { viewer: Person; items: ServerPost[]; next_before: string | null }
 
@@ -87,6 +91,7 @@ export function feedPost(post: ServerPost): FeedPost {
     community: post.community?.slug, communityName: post.community?.name,
     createdAt: post.created_at, likes: post.likes_count, liked: post.liked, server: true,
     saved: post.saved, commentsCount: post.comments_count, images: post.images ?? [],
+    canDelete: post.can_delete,
   }
 }
 
@@ -125,6 +130,12 @@ export function setPostBookmark(id: string, saved: boolean, signal?: AbortSignal
   return apiRequest<{ saved: boolean }>(postPath(id) + '/bookmark' + suffix, {
     method: saved ? 'PUT' : 'DELETE', signal,
   })
+}
+
+export async function deletePost(id: string) {
+  await apiRequest<void>(postPath(id), { method: 'DELETE' })
+  // A community's page is kept in the loader cache; its post count changes too.
+  clearCache('communit')
 }
 
 export function getComments(id: string, signal?: AbortSignal, before?: string) {

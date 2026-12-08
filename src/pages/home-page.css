@@ -170,6 +170,41 @@
   gap: 0.625rem;
 }
 
+.home__post-author > .min-w-0 {
+  flex: 1;
+}
+
+.home__post-delete {
+  display: grid;
+  place-items: center;
+  width: 2.25rem;
+  height: 2.25rem;
+  margin: -0.25rem -0.25rem -0.25rem 0;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  color: var(--text-muted);
+  cursor: pointer;
+}
+
+.home__post-delete:hover,
+.home__post-delete:focus-visible {
+  background: color-mix(in srgb, currentColor 10%, transparent);
+  color: #e5484d;
+}
+
+.home__post-confirm {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.25rem 0.875rem;
+  font-size: 0.875rem;
+}
+
+.home__link--danger {
+  color: #e5484d;
+}
+
 .home__post-author h2,
 .home__side-card h2 {
   font-size: 0.9375rem;
